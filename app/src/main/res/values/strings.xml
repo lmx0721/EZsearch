@@ -1,0 +1,201 @@
+<resources>
+    <string name="app_name">EZsearch</string>
+
+    <!-- 搜索栏 -->
+    <string name="search_hint">搜索或输入网址</string>
+
+    <!-- 新标签页 -->
+    <string name="incognito_mode">隐身模式</string>
+    <string name="search_prompt">在上方输入搜索内容开始浏览</string>
+    <string name="searching_with">正在使用 %s 搜索</string>
+
+    <!-- 底部导航 -->
+    <string name="back">返回</string>
+    <string name="forward">前进</string>
+    <string name="refresh">刷新</string>
+    <string name="home">主页</string>
+    <string name="tabs">标签页</string>
+    <string name="settings">设置</string>
+    <string name="incognito_label">隐身</string>
+
+    <!-- 标签页管理器 -->
+    <string name="tabs_title">标签页 (%d)</string>
+    <string name="new_tab">新建标签页</string>
+    <string name="close_tab">关闭标签页</string>
+    <string name="close">关闭</string>
+
+    <!-- 设置 -->
+    <string name="search_engine_section">搜索引擎</string>
+    <string name="default_search_engine">默认搜索引擎</string>
+    <string name="choose_search_engine">选择搜索引擎</string>
+    <string name="home_page_section">主页风格</string>
+    <string name="home_style">主页风格</string>
+    <string name="choose_home_style">选择主页风格</string>
+    <string name="home_style_modern">现代简约</string>
+    <string name="home_style_classic">经典快捷</string>
+    <string name="home_style_minimal">极简纯粹</string>
+    <string name="appearance_section">外观</string>
+    <string name="language_section">语言</string>
+    <string name="appearance">外观</string>
+    <string name="theme">主题</string>
+    <string name="choose_theme">选择主题</string>
+    <string name="choose_color_theme">选择颜色主题</string>
+    <string name="app_icon">App 图标</string>
+    <string name="choose_app_icon">选择 App 图标</string>
+    <string name="splash_animation">开屏动画</string>
+    <string name="choose_splash_animation">选择开屏动画</string>
+    <string name="data_section">数据</string>
+    <string name="clear_history">清除浏览历史</string>
+    <string name="clear_history_desc">删除所有历史记录</string>
+    <string name="language">语言</string>
+    <string name="choose_language">选择语言</string>
+    <string name="selected">已选择</string>
+
+    <!-- 语言选项 -->
+    <string name="chinese">中文</string>
+    <string name="english">English</string>
+
+    <!-- 主页风格选项 -->
+    <string name="home_style_modern_desc">圆形搜索图标 + 渐变背景</string>
+    <string name="home_style_classic_desc">带常用网站快捷入口的经典布局</string>
+    <string name="home_style_minimal_desc">仅显示搜索图标和名称</string>
+    <string name="home_style_gradient">渐变视差</string>
+    <string name="home_style_gradient_desc">水平渐变色背景 + 圆角图标</string>
+    <string name="home_style_compact">紧凑排列</string>
+    <string name="home_style_compact_desc">横向Logo + 圆形快捷入口矩阵</string>
+    <string name="home_style_banner">顶部横幅</string>
+    <string name="home_style_banner_desc">大横幅标题 + 下方快捷入口网格</string>
+    <string name="home_style_glass">玻璃拟态</string>
+    <string name="home_style_glass_desc">毛玻璃半透明卡片 + 分层布局</string>
+    <string name="home_style_planet">星球探索</string>
+    <string name="home_style_planet_desc">圆形大图标 + 环绕快捷入口</string>
+    <string name="home_style_bookshelf">书架布局</string>
+    <string name="home_style_bookshelf_desc">横向滚动卡片式快捷入口</string>
+
+    <!-- 主题选项 -->
+    <string name="theme_light">浅色</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_material_you">Material You</string>
+    <string name="theme_ocean">海洋蓝</string>
+    <string name="theme_forest">森林绿</string>
+    <string name="theme_sunset">日落橙</string>
+    <string name="theme_midnight">午夜紫</string>
+    <string name="theme_rose">玫瑰金</string>
+    <string name="theme_mint">薄荷绿</string>
+    <string name="theme_lavender">薰衣草</string>
+    <string name="theme_sky">天空蓝</string>
+    <string name="theme_amber">琥珀金</string>
+
+    <!-- 历史记录 -->
+    <string name="history_title">历史记录</string>
+    <string name="no_history">暂无历史记录</string>
+
+    <!-- 书签 -->
+    <string name="bookmarks_title">书签</string>
+    <string name="no_bookmarks">暂无书签</string>
+
+    <!-- 通用 -->
+    <string name="delete">删除</string>
+    <string name="cancel">取消</string>
+    <string name="confirm">确认</string>
+    <string name="version">EZsearch 浏览器 v1.0</string>
+    <string name="error_init">初始化失败，请重启应用</string>
+
+    <!-- 清除历史确认 -->
+    <string name="clear_history_title">确认清除</string>
+    <string name="clear_history_message">确定要清除所有浏览历史记录吗？此操作不会清除 Cookie 和网站数据。</string>
+
+    <!-- 清除Cookie -->
+    <string name="clear_cookies">清除 Cookie 和网站数据</string>
+    <string name="clear_cookies_desc">删除所有 Cookie、缓存和网站存储数据</string>
+    <string name="clear_cookies_title">确认清除数据</string>
+    <string name="clear_cookies_message">确定要清除所有 Cookie、缓存和网站数据吗？此操作会清除已登录状态等网站数据。</string>
+
+    <!-- 缓存管理 -->
+    <string name="cache_management">缓存管理</string>
+    <string name="cache_management_desc">查看和管理应用及网站缓存</string>
+    <string name="clear_cache">清除文件缓存</string>
+    <string name="clear_cache_title">确认清除缓存</string>
+    <string name="clear_cache_message">确定要清除所有应用缓存文件吗？</string>
+    <string name="clear_all_storage">清除所有网站存储</string>
+    <string name="clear_all_storage_message">确定要清除所有网站的本地存储数据吗？此操作会清除网站保存的所有数据。</string>
+    <string name="total_cache_size">总缓存大小：%s</string>
+    <string name="site_storage">网站存储</string>
+    <string name="no_site_storage">暂无网站存储数据</string>
+
+    <!-- 快捷链接 -->
+    <string name="quick_links_section">快捷链接</string>
+    <string name="add_quick_link">添加快捷链接</string>
+    <string name="edit_quick_link">编辑快捷链接</string>
+    <string name="add">添加</string>
+    <string name="save">保存</string>
+
+    <!-- 下载管理 -->
+    <string name="downloads_section">下载管理</string>
+    <string name="no_downloads">暂无下载记录</string>
+    <string name="download_confirm_title">确认下载</string>
+    <string name="download_confirm_message">是否下载 \"%s\"？</string>
+    <string name="download_file_size">文件大小: %s</string>
+    <string name="download">下载</string>
+    <string name="download_status_downloading">下载中</string>
+    <string name="download_status_completed">已完成</string>
+    <string name="download_status_failed">下载失败</string>
+    <string name="clear_all_downloads">清除所有下载记录</string>
+    <string name="more_options">更多选项</string>
+    <string name="open_file">打开文件</string>
+    <string name="rename">重命名</string>
+    <string name="rename_download">重命名文件</string>
+    <string name="file_name">文件名</string>
+    <string name="delete_record">删除记录</string>
+    <string name="delete_file">删除文件及记录</string>
+    <string name="delete_file_desc">同时删除下载文件和记录</string>
+    <string name="show_all_downloads">显示全部 (%d)</string>
+    <string name="collapse_downloads">收起</string>
+
+    <!-- 隐私报告 -->
+    <string name="privacy_report">隐私报告</string>
+    <string name="blocked_trackers">累计已拦截</string>
+    <string name="session_blocked">本次拦截</string>
+    <string name="privacy_protected">您的隐私正在受到保护</string>
+    <string name="privacy_report_desc">隐私报告会显示我们拦截了多少广告追踪器和第三方Cookie，保护您的浏览隐私不被跟踪。累计已拦截表示安装以来的总量，本次拦截表示当前浏览会话中的拦截数量。</string>
+
+    <!-- 密码管理器 -->
+    <string name="save_password_title">保存密码？</string>
+    <string name="save_password_message">是否保存 %s 的登录凭据？</string>
+    <string name="username_label">用户名</string>
+    <string name="not_now">暂不保存</string>
+    <string name="saved_passwords">已保存的密码</string>
+    <string name="clear_all_passwords">清除所有密码</string>
+
+    <!-- 工具 -->
+    <string name="qr_share">二维码分享</string>
+    <string name="qr_long_press_hint">长按图片保存到相册</string>
+    <string name="qr_saved">二维码已保存到相册</string>
+    <string name="qr_save_failed">保存失败，请检查存储权限</string>
+    <string name="qr_url_label">自定义链接</string>
+    <string name="desktop_mode">桌面模式</string>
+    <string name="mobile_mode">手机模式</string>
+    <string name="screenshot">网页截图</string>
+    <string name="resource_sniffer">资源嗅探</string>
+    <string name="no_resources_found">未发现任何资源</string>
+
+    <!-- 文字大小 -->
+    <string name="text_size">文字大小</string>
+    <string name="text_zoom_level">缩放: %s</string>
+
+    <!-- 隐私DNS -->
+    <string name="privacy_dns">隐私DNS</string>
+    <string name="privacy_dns_desc">保护您的DNS查询不被监控。在设备的网络设置中配置加密DNS（如 dns.google）以启用DNS-over-HTTPS。</string>
+    <string name="open_network_settings">打开网络设置</string>
+
+    <!-- 自动化工作流 -->
+    <string name="start_recording">开始录制</string>
+    <string name="stop_recording">停止录制</string>
+    <string name="recording_workflow">正在录制工作流...</string>
+    <string name="save_workflow">保存工作流</string>
+    <string name="saved_workflows">已保存的工作流</string>
+    <string name="no_workflows">暂无保存的工作流</string>
+    <string name="workflow_name">工作流名称</string>
+    <string name="replay">回放</string>
+</resources>

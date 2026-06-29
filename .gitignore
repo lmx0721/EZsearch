@@ -1,0 +1,38 @@
+# Android generated
+build/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+*.iml
+local.properties
+
+# Build logs
+build_log*.txt
+
+# Gradle distribution zip
+gradle-*-bin.zip
+
+# IDE
+.idea/
+.trae/
+*.swp
+*.swo
+*~
+
+# Gradle
+.gradle/
+gradle-dist/
+gradle-temp/
+
+# Kotlin
+*.kotlin_module
+
+# Keystore & signing info
+EZsearch.jks
+*.jks
+*.keystore
+keystore_info.txt
+keystore*.properties
+signing.properties
