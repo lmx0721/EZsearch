@@ -340,7 +340,7 @@ fun SettingsScreen(
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Column(modifier = Modifier.weight(1f)) {
                                             Text(extractSubscriptionName(url), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                            Text("${nodes.size} nodes · " + (nodes.find { it.isEnabled }?.name ?: stringResource(R.string.proxy_no_configs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), maxLines = 1)
+                                            Text("${nodes.size} nodes · " + (nodes.find { it.isEnabled }?.let { simplifyNodeName(it.name) } ?: stringResource(R.string.proxy_no_configs)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), maxLines = 1)
                                         }
                                         IconButton(onClick = { pendingDeleteSubscriptionNodes = nodes }, modifier = Modifier.size(28.dp)) {
                                             Icon(Icons.Default.DeleteSweep, stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
@@ -360,7 +360,7 @@ fun SettingsScreen(
                                                 .padding(horizontal = 16.dp, vertical = 8.dp),
                                                 verticalAlignment = Alignment.CenterVertically
                                             ) {
-                                                Text(node.name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (node.isEnabled) FontWeight.SemiBold else FontWeight.Normal, color = if (node.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                                Text(simplifyNodeName(node.name), style = MaterialTheme.typography.bodyMedium, fontWeight = if (node.isEnabled) FontWeight.SemiBold else FontWeight.Normal, color = if (node.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                                                 Switch(
                                                     checked = node.isEnabled,
                                                     onCheckedChange = { checked ->
@@ -380,10 +380,7 @@ fun SettingsScreen(
                             manualNodes.forEachIndexed { index, config ->
                                 Row(modifier = Modifier.fillMaxWidth().clickable { if (!config.isEnabled) viewModel.enableProxy(config.id) else viewModel.disableProxy() }
                                     .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(config.name, style = MaterialTheme.typography.bodyMedium, fontWeight = if (config.isEnabled) FontWeight.SemiBold else FontWeight.Normal, color = if (config.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
-                                        Text(config.serverAddress + " · " + config.proxyType.uppercase(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f))
-                                    }
+                                    Text(simplifyNodeName(config.name), style = MaterialTheme.typography.bodyMedium, fontWeight = if (config.isEnabled) FontWeight.SemiBold else FontWeight.Normal, color = if (config.isEnabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                                     Switch(
                                         checked = config.isEnabled,
                                         onCheckedChange = { checked ->
@@ -1014,6 +1011,14 @@ private fun extractSubscriptionName(url: String): String {
     } catch (_: Exception) {
         url.take(30)
     }
+}
+
+private fun simplifyNodeName(name: String): String {
+    // Remove common suffix patterns like " | server:port", " (server:port)", " - server:port", "@server:port"
+    return name
+        .split("|", "(", " - ", "@", "——", "——")[0]
+        .trim()
+        .take(20)
 }
 
 private fun formatCacheSize(size: Long): String {

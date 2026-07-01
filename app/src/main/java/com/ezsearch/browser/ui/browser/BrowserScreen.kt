@@ -23,11 +23,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import coil.compose.AsyncImage
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -495,17 +497,35 @@ fun BrowserScreen(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        when (res.type) {
-                                            "image" -> Icons.Default.Image
-                                            "video" -> Icons.Default.Videocam
-                                            else -> Icons.Default.Audiotrack
-                                        },
-                                        null,
-                                        tint = MaterialTheme.colorScheme.primary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    // Image preview for image type, icon for others
+                                    if (res.type == "image") {
+                                        AsyncImage(
+                                            model = res.url,
+                                            contentDescription = res.type,
+                                            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)),
+                                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                                        )
+                                    } else {
+                                        Surface(
+                                            shape = RoundedCornerShape(6.dp),
+                                            color = MaterialTheme.colorScheme.primaryContainer,
+                                            modifier = Modifier.size(40.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    when (res.type) {
+                                                        "video" -> Icons.Default.Videocam
+                                                        "audio" -> Icons.Default.Audiotrack
+                                                        else -> Icons.Default.FilePresent
+                                                    },
+                                                    null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             res.type.uppercase(),
@@ -513,9 +533,9 @@ fun BrowserScreen(
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         Text(
-                                            res.url,
+                                            res.url.substringAfterLast("/").substringBefore("?").ifBlank { res.url },
                                             style = MaterialTheme.typography.bodySmall,
-                                            maxLines = 1,
+                                            maxLines = 2,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
