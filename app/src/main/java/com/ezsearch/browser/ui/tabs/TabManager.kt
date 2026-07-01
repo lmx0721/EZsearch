@@ -3,6 +3,7 @@ package com.ezsearch.browser.ui.tabs
 import android.webkit.WebView
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import com.ezsearch.browser.engine.*
 import com.ezsearch.browser.engine.WebViewManager
 import com.ezsearch.browser.engine.WebViewState
 import javax.inject.Inject
@@ -25,6 +26,17 @@ class TabManager @Inject constructor(
     var onDownloadRequested: ((String, String, String, String, Long) -> Unit)? = null
     var onLoginDetected: ((String, String, String) -> Unit)? = null
 
+    // New engine feature callbacks
+    var saveDataManager: SaveDataManager? = null
+    var advancedProtectionManager: AdvancedProtectionManager? = null
+    var onPopupBlocked: ((String) -> Unit)? = null
+    var onClipboardRead: ((String) -> Unit)? = null
+    var cloudDriveHelper: CloudDriveHelper? = null
+    var onPageLoadedCallback: ((WebView, String) -> Unit)? = null
+    var onPopupRequested: ((String) -> Unit)? = null
+    var onPermissionRequested: ((android.webkit.PermissionRequest) -> Unit)? = null
+    var onResourceIntercepted: ((String, String) -> Unit)? = null
+
     private val _isIncognitoMode = mutableStateOf(false)
     val isIncognitoMode get() = _isIncognitoMode.value
 
@@ -41,7 +53,16 @@ class TabManager @Inject constructor(
             },
             onLoginDetected = { domain, user, pass ->
                 onLoginDetected?.invoke(domain, user, pass)
-            }
+            },
+            saveDataManager = saveDataManager,
+            advancedProtectionManager = advancedProtectionManager,
+            onPopupBlocked = onPopupBlocked,
+            onClipboardRead = onClipboardRead,
+            cloudDriveHelper = cloudDriveHelper,
+            onPageLoadedCallback = onPageLoadedCallback,
+            onPopupRequested = onPopupRequested,
+            onPermissionRequested = onPermissionRequested,
+            onResourceIntercepted = onResourceIntercepted
         )
         val tab = TabState(
             title = "Incognito Tab",
@@ -65,7 +86,16 @@ class TabManager @Inject constructor(
                 onLoginDetected = { domain, user, pass ->
                     onLoginDetected?.invoke(domain, user, pass)
                 },
-                isDarkMode = isDarkMode
+                isDarkMode = isDarkMode,
+                saveDataManager = saveDataManager,
+                advancedProtectionManager = advancedProtectionManager,
+                onPopupBlocked = onPopupBlocked,
+                onClipboardRead = onClipboardRead,
+                cloudDriveHelper = cloudDriveHelper,
+                onPageLoadedCallback = onPageLoadedCallback,
+                onPopupRequested = onPopupRequested,
+                onPermissionRequested = onPermissionRequested,
+                onResourceIntercepted = onResourceIntercepted
             )!!
         } else {
             webViewManager.createWebView(
@@ -78,7 +108,16 @@ class TabManager @Inject constructor(
                 },
                 onLoginDetected = { domain, user, pass ->
                     onLoginDetected?.invoke(domain, user, pass)
-                }
+                },
+                saveDataManager = saveDataManager,
+                advancedProtectionManager = advancedProtectionManager,
+                onPopupBlocked = onPopupBlocked,
+                onClipboardRead = onClipboardRead,
+                cloudDriveHelper = cloudDriveHelper,
+                onPageLoadedCallback = onPageLoadedCallback,
+                onPopupRequested = onPopupRequested,
+                onPermissionRequested = onPermissionRequested,
+                onResourceIntercepted = onResourceIntercepted
             )
         }
         val tab = TabState(

@@ -129,6 +129,13 @@
     <string name="not_now">Not now</string>
     <string name="saved_passwords">Saved Passwords</string>
     <string name="clear_all_passwords">Clear all passwords</string>
+    <string name="password_manager">Password Manager</string>
+    <string name="master_password">Master Password</string>
+    <string name="master_password_not_set">Not set</string>
+    <string name="no_saved_passwords">No saved passwords</string>
+    <string name="generate">Generate</string>
+    <string name="copy">Copy</string>
+    <string name="show_all">Show all (%d)</string>
 
     <!-- QR & Tools -->
     <string name="qr_share">QR Code Share</string>
@@ -156,4 +163,164 @@
     <string name="no_workflows">No saved workflows</string>
     <string name="workflow_name">Workflow Name</string>
     <string name="replay">Replay</string>
+
+    <!-- Save Data Mode -->
+    <string name="save_data_section">Save Data Mode</string>
+    <string name="save_data_mode">Save Data Mode</string>
+    <string name="save_data_mode_desc">Compress images, block large resources</string>
+    <string name="block_images">Block Images</string>
+    <string name="block_images_desc">Don\'t load images on pages</string>
+    <string name="max_image_size">Max Image Size (KB)</string>
+    <string name="block_large_resources">Block Large Resources</string>
+    <string name="block_large_resources_desc">Auto-block files over 5MB</string>
+
+    <!-- Advanced Protection -->
+    <string name="advanced_protection_section">Advanced Protection</string>
+    <string name="advanced_protection">Advanced Protection</string>
+    <string name="advanced_protection_desc">Disable risky features, restrict JS APIs</string>
+    <string name="advanced_protection_warning">Some websites may not display correctly with this enabled</string>
+    <string name="disable_webgpu">Disable WebGPU</string>
+    <string name="disable_webgl">Disable WebGL</string>
+    <string name="disable_geolocation">Disable Geolocation</string>
+    <string name="disable_notifications">Disable Notifications</string>
+    <string name="disable_filesystem">Disable File System API</string>
+    <string name="restrict_javascript">Restrict JavaScript</string>
+    <string name="advanced_features_enabled">Protected: %s</string>
+
+    <!-- User Agent -->
+    <string name="user_agent_section">User Agent</string>
+    <string name="user_agent">User Agent</string>
+    <string name="choose_user_agent">Choose User Agent</string>
+
+    <!-- Custom CSS -->
+    <string name="custom_css_section">Custom CSS</string>
+    <string name="custom_css">Custom CSS</string>
+    <string name="add_css_rule">Add CSS Rule</string>
+    <string name="edit_css_rule">Edit CSS Rule</string>
+    <string name="css_content">CSS Content</string>
+    <string name="css_domain_hint">Leave empty for global, or enter domain (e.g. example.com)</string>
+    <string name="no_css_rules">No CSS rules</string>
+    <string name="global_css">Global CSS</string>
+    <string name="site_specific_css">Site CSS</string>
+
+    <!-- Find in Page -->
+    <string name="find_in_page">Find in Page</string>
+    <string name="find_in_page_hint">Search keywords</string>
+    <string name="find_matches" formatted="false">%d / %d matches</string>
+    <string name="no_matches">No matches</string>
+    <string name="find_next">Next</string>
+    <string name="find_previous">Previous</string>
+
+    <!-- Split Screen -->
+    <string name="split_screen">Split Screen</string>
+    <string name="split_screen_hint">Open two pages at once</string>
+
+    <!-- Popup -->
+    <string name="popup_blocked">Popup blocked</string>
+    <string name="popup_detected">Popup detected</string>
+    <string name="popup_allow">Allow</string>
+    <string name="popup_block">Block</string>
+    <string name="allow_redirect">Allow redirect</string>
+    <string name="block_redirect">Block redirect</string>
+
+    <!-- Privacy Permissions -->
+    <string name="privacy_permission_title">Privacy Permission Request</string>
+    <string name="camera_access">This page wants to access your camera</string>
+    <string name="file_access">This page wants to access your files</string>
+    <string name="clipboard_read">This page wants to read your clipboard</string>
+    <string name="clipboard_write">This page wants to write to your clipboard</string>
+    <string name="privacy_allow">Allow</string>
+    <string name="privacy_deny">Deny</string>
+    <string name="privacy_remember">Remember choice</string>
+
+    <!-- Proxy -->
+    <string name="proxy_section">VPN / Proxy</string>
+    <string name="proxy_settings">Proxy Settings</string>
+    <string name="proxy_enabled">Proxy Enabled</string>
+    <string name="proxy_disabled">Proxy Disabled</string>
+    <string name="proxy_type">Proxy Type</string>
+    <string name="proxy_server">Server Address</string>
+    <string name="proxy_subscription">Subscription URL</string>
+    <string name="proxy_import_subscription">Import Clash Subscription</string>
+    <string name="proxy_add_config">Add Proxy Config</string>
+    <string name="proxy_edit_config">Edit Proxy Config</string>
+    <string name="proxy_no_configs">No proxy configs</string>
+    <string name="proxy_import_hint">Supports Clash subscription links</string>
+    <string name="proxy_importing">Importing...</string>
+    <string name="proxy_import_success">Imported %d nodes</string>
+    <string name="proxy_import_failed">Import failed</string>
+
+    <!-- Edit Mode -->
+    <string name="edit_mode">Edit Mode</string>
+    <string name="edit_mode_on">Edit Mode ON</string>
+    <string name="edit_mode_off">Edit Mode OFF</string>
+    <string name="edit_mode_desc">Edit page content directly</string>
+
+    <!-- Cloud Drive -->
+    <string name="cloud_drive_section">Cloud Drive</string>
+    <string name="cloud_drive_detected">Cloud Drive Link Detected</string>
+    <string name="cloud_drive_baidu">Baidu Pan</string>
+    <string name="cloud_drive_aliyun">Aliyun Drive</string>
+    <string name="cloud_drive_download">High-speed Download</string>
+    <string name="cloud_drive_open_app">Open Third-party Tool</string>
+    <string name="cloud_drive_install_app">Please install a download tool first</string>
+
+    <!-- Keyword Cloud -->
+    <string name="keyword_cloud_section">Today\'s Keyword Cloud</string>
+    <string name="keyword_cloud">Keyword Cloud</string>
+    <string name="keyword_cloud_desc">Today\'s browsing keywords</string>
+    <string name="keyword_cloud_url_source">URL Cloud</string>
+    <string name="keyword_cloud_tab_source">Tab Cloud</string>
+    <string name="keyword_cloud_empty">No keyword data yet</string>
+    <string name="keyword_cloud_generate_url">Generate URL Cloud</string>
+    <string name="keyword_cloud_generate_tab">Generate Tab Cloud</string>
+
+    <!-- Password Manager Enhanced -->
+    <string name="master_password_title">Set Master Password</string>
+    <string name="master_password_hint">Enter master password</string>
+    <string name="master_password_confirm">Confirm master password</string>
+    <string name="master_password_verify">Verify Master Password</string>
+    <string name="master_password_error">Wrong password</string>
+    <string name="master_password_set">Set Master Password</string>
+    <string name="autofill_password">Autofill Password</string>
+    <string name="generate_password">Generate Password</string>
+    <string name="generate_password_length">Password length</string>
+    <string name="fill_password">Fill</string>
+
+    <!-- Ad Blocking Stats -->
+    <string name="ad_blocking_stats">Ad Blocking Stats</string>
+    <string name="blocked_ads">Ads blocked</string>
+    <string name="blocked_trackers_count">Trackers blocked</string>
+    <string name="data_saved">Data saved</string>
+    <string name="blocked_requests">Requests blocked</string>
+    <string name="privacy_protection_level">Protection level</string>
+    <string name="protection_level_high">High</string>
+    <string name="protection_level_medium">Medium</string>
+    <string name="protection_level_low">Low</string>
+
+    <!-- More Menu -->
+    <string name="find_in_page_toggle">Find in Page</string>
+    <string name="edit_mode_toggle">Edit Mode</string>
+    <string name="split_screen_toggle">Split Screen</string>
+
+    <!-- Cache Management -->
+    <string name="cache_management">Cache Management</string>
+    <string name="cache_management_desc">View and manage cached data</string>
+    <string name="clear_cache">Clear File Cache</string>
+    <string name="clear_cache_title">Confirm Clear Cache</string>
+    <string name="clear_cache_message">Are you sure you want to clear all cached files?</string>
+    <string name="clear_all_storage">Clear All Site Storage</string>
+    <string name="clear_all_storage_message">Are you sure you want to clear all website local storage?</string>
+    <string name="total_cache_size">Total Cache: %s</string>
+    <string name="site_storage">Site Storage</string>
+    <string name="no_site_storage">No site storage data</string>
+    <string name="app_icon">App Icon</string>
+    <string name="choose_app_icon">Choose App Icon</string>
+    <string name="show_all_downloads">Show all (%d)</string>
+    <string name="collapse_downloads">Collapse</string>
+    <string name="privacy_report_desc">Privacy report shows how many ad trackers and third-party cookies have been blocked to protect your browsing privacy.</string>
+    <string name="qr_long_press_hint">Long press to save to gallery</string>
+    <string name="qr_saved">QR saved to gallery</string>
+    <string name="qr_save_failed">Save failed, check storage permission</string>
+    <string name="qr_url_label">Custom URL</string>
 </resources>

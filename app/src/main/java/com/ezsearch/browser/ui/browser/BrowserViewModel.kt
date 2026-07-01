@@ -9,30 +9,38 @@ import android.net.Uri
 import android.os.Environment
 import android.webkit.MimeTypeMap
 import android.webkit.WebView
+import android.webkit.PermissionRequest
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.ezsearch.browser.data.local.entity.DownloadEntity
+import com.ezsearch.browser.data.local.entity.KeywordCloudEntity
+import com.ezsearch.browser.data.local.entity.PasswordEntity
+import com.ezsearch.browser.data.local.entity.ProxyConfigEntity
 import com.ezsearch.browser.data.repository.BookmarkRepository
 import com.ezsearch.browser.data.repository.DownloadRepository
 import com.ezsearch.browser.data.repository.HistoryRepository
+import com.ezsearch.browser.data.repository.KeywordCloudRepository
 import com.ezsearch.browser.data.repository.PasswordRepository
+import com.ezsearch.browser.data.repository.ProxyConfigRepository
 import com.ezsearch.browser.data.repository.QuickLinkManager
 import com.ezsearch.browser.data.repository.SearchRepository
-import com.ezsearch.browser.engine.SearchManager
-import com.ezsearch.browser.engine.WebViewManager
-import com.ezsearch.browser.engine.WebViewState
+import com.ezsearch.browser.engine.*
 import com.ezsearch.browser.engine.adblock.AdBlocker
+import com.ezsearch.browser.engine.download.DownloadProgress
+import com.ezsearch.browser.engine.download.MultiThreadDownloader
+import com.ezsearch.browser.engine.proxy.ProxyManager
 import com.ezsearch.browser.ui.locale.LocaleManager
 import com.ezsearch.browser.ui.tabs.TabManager
 import com.ezsearch.browser.ui.theme.ThemeManager
 import com.ezsearch.browser.ui.theme.ThemeMode
-import com.ezsearch.browser.data.local.entity.DownloadEntity
-import com.ezsearch.browser.data.local.entity.PasswordEntity
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import java.text.SimpleDateFormat
+import java.util.*
 
 @OptIn(FlowPreview::class)
 @HiltViewModel
@@ -49,6 +57,17 @@ class BrowserViewModel @Inject constructor(
     val themeManager: ThemeManager,
     val localeManager: LocaleManager,
     val quickLinkManager: QuickLinkManager,
+    // New managers
+    val saveDataManager: SaveDataManager,
+    val advancedProtectionManager: AdvancedProtectionManager,
+    val userAgentManager: UserAgentManager,
+    val proxyManager: ProxyManager,
+    val passwordEncryptionManager: PasswordEncryptionManager,
+    val findInPageManager: FindInPageManager,
+    val multiThreadDownloader: MultiThreadDownloader,
+    val cloudDriveHelper: CloudDriveHelper,
+    val proxyConfigRepository: ProxyConfigRepository,
+    val keywordCloudRepository: KeywordCloudRepository,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -117,7 +136,7 @@ class BrowserViewModel @Inject constructor(
         historyRepository.getRecentHistory()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Download state
+    // ===== Download state =====
     data class PendingDownload(
         val url: String,
         val fileName: String,
@@ -132,7 +151,9 @@ class BrowserViewModel @Inject constructor(
         downloadRepository.getAllDownloads()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    // Password manager state
+    val multiThreadDownloads: StateFlow<Map<Long, DownloadProgress>> = multiThreadDownloader.downloads
+
+    // ===== Password manager state =====
     data class PendingPassword(
         val domain: String,
         val username: String,
@@ -150,7 +171,65 @@ class BrowserViewModel @Inject constructor(
     val blockedTrackers: StateFlow<Long> = adBlocker.totalBlocked
     val sessionBlocked: StateFlow<Long> = adBlocker.sessionBlocked
 
-    // Download completion receiver
+    // ===== New Feature States =====
+
+    // Advanced protection warning
+    private val _showAdvancedProtectionWarning = MutableStateFlow(false)
+    val showAdvancedProtectionWarning: StateFlow<Boolean> = _showAdvancedProtectionWarning.asStateFlow()
+
+    // Popup blocker state
+    private val _pendingPopup = MutableStateFlow<String?>(null)
+    val pendingPopup: StateFlow<String?> = _pendingPopup.asStateFlow()
+
+    // Privacy permission state
+    data class PendingPermission(
+        val request: PermissionRequest,
+        val type: String // "camera", "file", "clipboard"
+    )
+    private val _pendingPermission = MutableStateFlow<PendingPermission?>(null)
+    val pendingPermission: StateFlow<PendingPermission?> = _pendingPermission.asStateFlow()
+
+    // Edit mode
+    private val _isEditMode = MutableStateFlow(false)
+    val isEditMode: StateFlow<Boolean> = _isEditMode.asStateFlow()
+
+    // Split screen
+    private val _isSplitScreen = MutableStateFlow(false)
+    val isSplitScreen: StateFlow<Boolean> = _isSplitScreen.asStateFlow()
+
+    private val _splitRatio = MutableStateFlow(0.5f)
+    val splitRatio: StateFlow<Float> = _splitRatio.asStateFlow()
+
+    private var splitSecondWebView: WebView? = null
+    private var splitSecondUrl: String = ""
+
+    // UA selection
+    private val _showUADialog = MutableStateFlow(false)
+    val showUADialog: StateFlow<Boolean> = _showUADialog.asStateFlow()
+
+    // Proxy configs
+    val proxyConfigs: StateFlow<List<ProxyConfigEntity>> =
+        proxyConfigRepository.getAllConfigs()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Keyword cloud
+    private val _keywordCloud = MutableStateFlow<List<KeywordCloudEntity>>(emptyList())
+    val keywordCloud: StateFlow<List<KeywordCloudEntity>> = _keywordCloud.asStateFlow()
+
+    // Cloud drive detection
+    private val _detectedCloudLink = MutableStateFlow<CloudDriveLink?>(null)
+    val detectedCloudLink: StateFlow<CloudDriveLink?> = _detectedCloudLink.asStateFlow()
+
+    // Master password verification
+    private val _pendingMasterPassword = MutableStateFlow(false)
+    val pendingMasterPassword: StateFlow<Boolean> = _pendingMasterPassword.asStateFlow()
+    private var pendingFillPassword: PasswordEntity? = null
+
+    // Find in page
+    private val _showFindInPage = MutableStateFlow(false)
+    val showFindInPage: StateFlow<Boolean> = _showFindInPage.asStateFlow()
+
+    // ===== Download completion receiver =====
     private val downloadReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == DownloadManager.ACTION_DOWNLOAD_COMPLETE) {
@@ -187,24 +266,8 @@ class BrowserViewModel @Inject constructor(
     fun confirmDownload() {
         val pending = _pendingDownload.value ?: return
         _pendingDownload.value = null
-        viewModelScope.launch {
-            try {
-                val request = DownloadManager.Request(Uri.parse(pending.url)).apply {
-                    setTitle(pending.fileName)
-                    setDescription("Downloading...")
-                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, pending.fileName)
-                    if (pending.mimeType.isNotEmpty()) {
-                        setMimeType(pending.mimeType)
-                    }
-                }
-                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                dm.enqueue(request)
-                downloadRepository.addDownload(pending.fileName, pending.url, pending.mimeType, pending.fileSize)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        // Use enhanced downloader
+        multiThreadDownloader.startDownload(pending.url, pending.fileName, pending.mimeType, pending.fileSize)
     }
 
     fun cancelDownload() {
@@ -223,11 +286,14 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
+    // ===== Password Manager =====
     fun confirmSavePassword() {
         val pending = _pendingPassword.value ?: return
         _pendingPassword.value = null
         viewModelScope.launch {
-            passwordRepository.savePassword(pending.domain, pending.username, pending.password)
+            // Encrypt password before saving
+            val encryptedPassword = passwordEncryptionManager.encrypt(pending.password)
+            passwordRepository.savePassword(pending.domain, pending.username, encryptedPassword)
         }
     }
 
@@ -247,23 +313,76 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
-    // ===== Desktop Mode =====
-    private val _isDesktopMode = MutableStateFlow(false)
-    val isDesktopMode: StateFlow<Boolean> = _isDesktopMode.asStateFlow()
+    // Master password
+    fun isMasterPasswordSet(): Boolean = passwordEncryptionManager.isMasterPasswordSet()
 
-    fun toggleDesktopMode() {
-        _isDesktopMode.value = !_isDesktopMode.value
-        val wv = tabManager.currentWebView
-        wv?.settings?.userAgentString = if (_isDesktopMode.value) {
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-        } else {
-            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+    fun setMasterPassword(password: String) {
+        passwordEncryptionManager.setMasterPassword(password)
+    }
+
+    fun verifyMasterPasswordAndFill(password: String): Boolean {
+        val valid = passwordEncryptionManager.verifyMasterPassword(password)
+        if (valid && pendingFillPassword != null) {
+            // Decrypt and autofill
+            val pwd = pendingFillPassword!!
+            val decryptedPassword = passwordEncryptionManager.decrypt(pwd.password)
+            val wv = tabManager.currentWebView
+            wv?.evaluateJavascript("""
+                (function(){
+                    var inputs = document.querySelectorAll('input');
+                    var userFilled = false, passFilled = false;
+                    inputs.forEach(function(inp){
+                        var t = inp.type.toLowerCase();
+                        var n = inp.name.toLowerCase();
+                        var id = inp.id.toLowerCase();
+                        if ((t === 'text' || t === 'email') && (n.indexOf('user') > -1 || n.indexOf('login') > -1 || n.indexOf('email') > -1 || id.indexOf('user') > -1 || id.indexOf('login') > -1 || id.indexOf('email') > -1)) {
+                            inp.value = '${pwd.username.replace("'", "\\'")}';
+                            userFilled = true;
+                        }
+                        if (t === 'password') {
+                            inp.value = '${decryptedPassword.replace("'", "\\'")}';
+                            passFilled = true;
+                        }
+                    });
+                    if (!userFilled) {
+                        var textInputs = document.querySelectorAll('input[type="text"], input[type="email"]');
+                        if (textInputs.length > 0) {
+                            textInputs[0].value = '${pwd.username.replace("'", "\\'")}';
+                        }
+                    }
+                })();
+            """.trimIndent(), null)
+            pendingFillPassword = null
         }
+        _pendingMasterPassword.value = false
+        return valid
+    }
+
+    fun requestAutofill() {
+        val wv = tabManager.currentWebView
+        val url = wv?.url ?: return
+        val domain = extractDomain(url)
+        viewModelScope.launch {
+            val password = passwordRepository.getPasswordForDomain(domain)
+            if (password != null) {
+                pendingFillPassword = password
+                _pendingMasterPassword.value = true
+            }
+        }
+    }
+
+    fun generatePassword(): String = passwordEncryptionManager.generatePassword()
+
+    // ===== User Agent =====
+    fun changeUserAgent(uaId: String) {
+        val ua = userAgentManager.setUserAgent(uaId)
+        val wv = tabManager.currentWebView
+        wv?.settings?.userAgentString = ua
         wv?.reload()
     }
 
     // ===== Resource Sniffing =====
-    data class SniffedResource(val url: String, val type: String) // type: image, video, audio
+    data class SniffedResource(val url: String, val type: String)
 
     private val _sniffedResources = MutableStateFlow<List<SniffedResource>>(emptyList())
     val sniffedResources: StateFlow<List<SniffedResource>> = _sniffedResources.asStateFlow()
@@ -271,23 +390,48 @@ class BrowserViewModel @Inject constructor(
     private val _showSnifferDialog = MutableStateFlow(false)
     val showSnifferDialog: StateFlow<Boolean> = _showSnifferDialog.asStateFlow()
 
+    // Intercepted resources from shouldInterceptRequest
+    private val _interceptedResources = mutableListOf<SniffedResource>()
+
+    fun addInterceptedResource(url: String, type: String) {
+        synchronized(_interceptedResources) {
+            if (_interceptedResources.none { it.url == url }) {
+                _interceptedResources.add(SniffedResource(url, type))
+            }
+        }
+    }
+
     fun triggerResourceSniffing() {
         val wv = tabManager.currentWebView ?: return
+
+        // Combine intercepted resources with DOM-scanned resources
+        val domResources = mutableListOf<SniffedResource>()
+        val interceptCopy = synchronized(_interceptedResources) { _interceptedResources.toList() }
+
         wv.evaluateJavascript(RESOURCE_SNIFFER_JS) { result ->
-            val items = mutableListOf<SniffedResource>()
             try {
-                val json = org.json.JSONArray(result)
-                for (i in 0 until json.length()) {
-                    val obj = json.getJSONObject(i)
-                    items.add(SniffedResource(
-                        url = obj.getString("url"),
-                        type = obj.getString("type")
-                    ))
+                if (result != null && result != "null" && result.isNotBlank()) {
+                    val json = org.json.JSONArray(result)
+                    for (i in 0 until json.length()) {
+                        val obj = json.getJSONObject(i)
+                        domResources.add(SniffedResource(
+                            url = obj.getString("url"),
+                            type = obj.getString("type")
+                        ))
+                    }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
-            _sniffedResources.value = items
+
+            // Merge: DOM results take priority, then add intercepted not already in DOM
+            val allResources = domResources.toMutableList()
+            val domUrls = domResources.map { it.url }.toSet()
+            interceptCopy.forEach { res ->
+                if (res.url !in domUrls) allResources.add(res)
+            }
+
+            _sniffedResources.value = allResources
             _showSnifferDialog.value = true
         }
     }
@@ -297,20 +441,7 @@ class BrowserViewModel @Inject constructor(
     }
 
     fun downloadSniffedResource(url: String, fileName: String) {
-        viewModelScope.launch {
-            try {
-                val request = DownloadManager.Request(Uri.parse(url)).apply {
-                    setTitle(fileName)
-                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
-                }
-                val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                dm.enqueue(request)
-                downloadRepository.addDownload(fileName, url, "", -1)
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
+        multiThreadDownloader.startDownload(url, fileName)
     }
 
     // ===== Screenshot =====
@@ -348,147 +479,36 @@ class BrowserViewModel @Inject constructor(
     fun setTextZoom(zoom: Int) {
         _textZoom.value = zoom
         textZoomPrefs.edit().putInt("zoom", zoom).apply()
-        // Apply to all tabs
         tabManager.tabs.forEach { tab ->
             tab.webView?.settings?.textZoom = zoom
         }
-    }
-
-    // ===== Workflow Automation =====
-    data class Workflow(val name: String, val steps: List<String>, val createdAt: Long = System.currentTimeMillis())
-
-    val workflowPrefs = context.getSharedPreferences("ezsearch_workflows", Context.MODE_PRIVATE)
-
-    private val _isRecording = MutableStateFlow(false)
-    val isRecording: StateFlow<Boolean> = _isRecording.asStateFlow()
-
-    private val _recordedSteps = mutableListOf<String>()
-
-    private val _workflows = MutableStateFlow<List<Workflow>>(loadWorkflows())
-    val workflows: StateFlow<List<Workflow>> = _workflows.asStateFlow()
-
-    private val _showWorkflowDialog = MutableStateFlow(false)
-    val showWorkflowDialog: StateFlow<Boolean> = _showWorkflowDialog.asStateFlow()
-
-    fun toggleRecording() {
-        if (_isRecording.value) {
-            _isRecording.value = false
-            if (_recordedSteps.isNotEmpty()) {
-                _showWorkflowDialog.value = true
-            }
-        } else {
-            _isRecording.value = true
-            _recordedSteps.clear()
-            _recordedSteps.add(tabManager.currentWebView?.url ?: "")
-        }
-    }
-
-    fun addRecordedStep(url: String) {
-        if (_isRecording.value && url.isNotBlank() && url != _recordedSteps.lastOrNull()) {
-            _recordedSteps.add(url)
-        }
-    }
-
-    fun saveWorkflow(name: String) {
-        if (name.isBlank() || _recordedSteps.isEmpty()) return
-        val workflows = loadWorkflows().toMutableList()
-        workflows.add(Workflow(name, _recordedSteps.toList()))
-        saveWorkflows(workflows)
-        _workflows.value = workflows
-        _recordedSteps.clear()
-        _showWorkflowDialog.value = false
-    }
-
-    fun dismissWorkflowDialog() {
-        _showWorkflowDialog.value = false
-        _recordedSteps.clear()
-    }
-
-    fun deleteWorkflow(index: Int) {
-        val workflows = loadWorkflows().toMutableList()
-        if (index in workflows.indices) {
-            workflows.removeAt(index)
-            saveWorkflows(workflows)
-            _workflows.value = workflows
-        }
-    }
-
-    fun replayWorkflow(index: Int) {
-        val workflows = _workflows.value
-        if (index !in workflows.indices) return
-        val steps = workflows[index].steps
-        viewModelScope.launch {
-            val wv = tabManager.currentWebView ?: return@launch
-            for ((i, url) in steps.withIndex()) {
-                wv.loadUrl(url)
-                kotlinx.coroutines.delay(if (i == 0) 1500L else 2000L)
-            }
-        }
-    }
-
-    private fun loadWorkflows(): List<Workflow> {
-        val json = workflowPrefs.getString("workflows", "[]") ?: "[]"
-        return try {
-            val arr = org.json.JSONArray(json)
-            (0 until arr.length()).map { i ->
-                val obj = arr.getJSONObject(i)
-                val stepsArr = obj.getJSONArray("steps")
-                val steps = (0 until stepsArr.length()).map { stepsArr.getString(it) }
-                Workflow(
-                    name = obj.getString("name"),
-                    steps = steps,
-                    createdAt = obj.optLong("createdAt", 0)
-                )
-            }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    private fun saveWorkflows(workflows: List<Workflow>) {
-        val arr = org.json.JSONArray()
-        workflows.forEach { wf ->
-            val obj = org.json.JSONObject()
-            obj.put("name", wf.name)
-            obj.put("steps", org.json.JSONArray(wf.steps))
-            obj.put("createdAt", wf.createdAt)
-            arr.put(obj)
-        }
-        workflowPrefs.edit().putString("workflows", arr.toString()).apply()
     }
 
     companion object {
         val RESOURCE_SNIFFER_JS = """
             (function(){
                 var items=[];
-                // Standard img/video/audio with src
                 document.querySelectorAll('img[src]').forEach(function(el){items.push({url:el.src,type:'image'});});
                 document.querySelectorAll('img[data-src], img[data-original], img[data-lazy-src]').forEach(function(el){var u=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('data-lazy-src');if(u)items.push({url:u,type:'image'});});
                 document.querySelectorAll('source[srcset], source[data-srcset]').forEach(function(el){var s=el.srcset||el.getAttribute('data-srcset');if(s){s.split(',').forEach(function(p){var u=p.trim().split(' ')[0];if(u)items.push({url:u,type:'image'});});}});
                 document.querySelectorAll('video source[src], video[src]').forEach(function(el){items.push({url:el.src||el.getAttribute('src'),type:'video'});});
                 document.querySelectorAll('video[poster]').forEach(function(el){items.push({url:el.poster,type:'image'});});
                 document.querySelectorAll('audio source[src], audio[src]').forEach(function(el){items.push({url:el.src||el.getAttribute('src'),type:'audio'});});
-                // Picture elements
                 document.querySelectorAll('picture source[srcset]').forEach(function(el){var s=el.srcset;if(s){s.split(',').forEach(function(p){var u=p.trim().split(' ')[0];if(u)items.push({url:u,type:'image'});});}});
-                // Embedded media
                 document.querySelectorAll('iframe[src]').forEach(function(el){var s=el.src;if(/youtube\.com|youtu\.be|vimeo\.com|bilibili\.com|dailymotion\.com/i.test(s))items.push({url:s,type:'video'});});
                 document.querySelectorAll('embed[src]').forEach(function(el){var s=el.src;if(/\.(mp4|webm|mkv|mp3|wav|ogg|flac)(\?.*)?$/i.test(s))items.push({url:s,type:'video'});});
                 document.querySelectorAll('object[data]').forEach(function(el){var s=el.getAttribute('data');if(s&&/\.(mp4|webm|mkv|mp3|wav|ogg|flac)(\?.*)?$/i.test(s))items.push({url:s,type:'video'});});
-                // Anchor links to media files
                 document.querySelectorAll('a[href]').forEach(function(a){var h=a.href;if(/\.(mp4|webm|mkv|mov|avi|wmv|flv|m3u8|ts)(\?.*)?$/i.test(h))items.push({url:h,type:'video'});else if(/\.(mp3|wav|ogg|flac|aac|m4a|wma)(\?.*)?$/i.test(h))items.push({url:h,type:'audio'});else if(/\.(jpg|jpeg|png|gif|webp|bmp|svg|ico)(\?.*)?$/i.test(h))items.push({url:h,type:'image'});});
-                // Background images from style
                 document.querySelectorAll('[style]').forEach(function(el){var s=el.getAttribute('style')||'';var m=s.match(/url\([\'\"]?([^)\'\"]+)[\'\"]?\)/g);if(m){m.forEach(function(u){var url=u.replace(/url\([\'\"]?/,'').replace(/[\'\"]?\)/,'');if(url&&/^https?:\/\//.test(url))items.push({url:url,type:'image'});});}});
-                // CSS background-image from computed style
                 try{document.querySelectorAll('div,section,span,a,li,figure').forEach(function(el){var bg=window.getComputedStyle(el).backgroundImage;if(bg&&bg!=='none'){var m=bg.match(/url\([\'\"]?([^)\'\"]+)[\'\"]?\)/g);if(m){m.forEach(function(u){var url=u.replace(/url\([\'\"]?/,'').replace(/[\'\"]?\)/,'');if(url&&/^https?:\/\//.test(url)&&!url.includes('data:'))items.push({url:url,type:'image'});});}}});}catch(e){}
-                // Meta og:image
                 document.querySelectorAll('meta[property="og:image"], meta[name="twitter:image"]').forEach(function(el){var c=el.getAttribute('content');if(c)items.push({url:c,type:'image'});});
-                // Dedup
                 var seen=new Set();var filtered=[];items.forEach(function(i){var k=i.url+'|'+i.type;if(!seen.has(k)){seen.add(k);filtered.push(i);}});
                 JSON.stringify(filtered);
             })();
         """.trimIndent()
     }
 
+    // ===== File operations =====
     fun openDownload(filePath: String) {
         if (filePath.isNotBlank()) {
             try {
@@ -510,7 +530,6 @@ class BrowserViewModel @Inject constructor(
                     context.startActivity(intent)
                 }
             } catch (e: Exception) {
-                // Fallback: try opening with system file picker
                 try {
                     val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                         setDataAndType(android.net.Uri.parse(filePath), "*/*")
@@ -540,43 +559,33 @@ class BrowserViewModel @Inject constructor(
         viewModelScope.launch {
             val download = downloadRepository.getById(id)
             if (download != null) {
-                // Delete the physical file
                 if (download.filePath.isNotBlank()) {
                     try {
                         val file = java.io.File(download.filePath)
                         if (file.exists()) file.delete()
-                    } catch (e: Exception) {
-                        e.printStackTrace()
-                    }
+                    } catch (e: Exception) { e.printStackTrace() }
                 }
-                // Delete from public Downloads via Environment
                 try {
                     val publicFile = java.io.File(
                         Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
                         download.fileName
                     )
                     if (publicFile.exists()) publicFile.delete()
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-                // Delete record
+                } catch (e: Exception) { e.printStackTrace() }
                 downloadRepository.deleteById(id)
             }
         }
     }
 
     private fun extractFileName(url: String, contentDisposition: String, mimeType: String): String {
-        // Try to get filename from Content-Disposition header
         val cdPattern = Regex("filename[^;=\n]*=((['\"]).*?\\2|[^;\n]*)")
         val cdMatch = cdPattern.find(contentDisposition)
         if (cdMatch != null) {
             val name = cdMatch.groupValues[1].trim().trim('"', '\'')
             if (name.isNotBlank()) return name
         }
-        // Try to get filename from URL
         val urlPath = Uri.parse(url).lastPathSegment
         if (urlPath != null && urlPath.contains(".")) return urlPath
-        // Generate filename from mimeType
         val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(mimeType) ?: ""
         return if (ext.isNotEmpty()) "download.$ext" else "download"
     }
@@ -587,6 +596,7 @@ class BrowserViewModel @Inject constructor(
         }
     }
 
+    // ===== Init =====
     init {
         // Register download completion receiver
         try {
@@ -595,14 +605,57 @@ class BrowserViewModel @Inject constructor(
                 IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
                 Context.RECEIVER_NOT_EXPORTED
             )
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+        } catch (e: Exception) { e.printStackTrace() }
 
         try {
             webViewManager.preloadWebView()
-        } catch (e: Exception) {
-            e.printStackTrace()
+        } catch (e: Exception) { e.printStackTrace() }
+
+        // Wire up TabManager with new engine dependencies
+        tabManager.saveDataManager = saveDataManager
+        tabManager.advancedProtectionManager = advancedProtectionManager
+        tabManager.cloudDriveHelper = cloudDriveHelper
+
+        tabManager.onPopupBlocked = { url ->
+            _pendingPopup.value = url
+        }
+
+        tabManager.onClipboardRead = { text ->
+            _pendingPermission.value = PendingPermission(
+                request = object : PermissionRequest() {
+                    override fun getOrigin() = android.net.Uri.parse("about:blank")
+                    override fun getResources() = arrayOf("clipboard-read")
+                    override fun grant(resources: Array<out String>?) {}
+                    override fun deny() {}
+                },
+                type = "clipboard"
+            )
+        }
+
+        tabManager.onPermissionRequested = { request ->
+            _pendingPermission.value = PendingPermission(request, "camera")
+        }
+
+        tabManager.onPopupRequested = { url ->
+            _pendingPopup.value = url
+        }
+
+        tabManager.onResourceIntercepted = { url, type ->
+            addInterceptedResource(url, type)
+        }
+
+        tabManager.onPageLoadedCallback = { wv, url ->
+            // Track keyword cloud
+            if (!_isIncognitoMode.value && !_showNewTabPage.value && url.isNotBlank()) {
+                viewModelScope.launch {
+                    try {
+                        val keywords = extractKeywords(url)
+                        keywords.forEach { kw ->
+                            keywordCloudRepository.addKeyword(kw, "url")
+                        }
+                    } catch (e: Exception) { /* ignore */ }
+                }
+            }
         }
 
         // Set up download callback
@@ -637,18 +690,12 @@ class BrowserViewModel @Inject constructor(
                     tabManager.updateTabInfo(tab.id, title, state.url)
                 }
             }
-            // Update bookmark status and update history with real page title
             if (state.url.isNotEmpty() && !state.isLoading && state.url != "about:blank") {
                 viewModelScope.launch {
                     _isBookmarked.value = bookmarkRepository.isBookmarked(state.url)
                 }
-                // Update history entry with actual page title (dedup will replace the initial entry)
                 if (state.title.isNotEmpty()) {
                     addHistoryEntry(state.title, state.url)
-                }
-                // Record step for workflow automation
-                if (!state.isLoading && state.url.isNotEmpty()) {
-                    addRecordedStep(state.url)
                 }
             }
         }
@@ -669,6 +716,25 @@ class BrowserViewModel @Inject constructor(
         viewModelScope.launch {
             searchRepository.getAllEngines().collect { _engines.value = it }
         }
+    }
+
+    private fun extractKeywords(url: String): List<String> {
+        val keywords = mutableListOf<String>()
+        try {
+            val uri = android.net.Uri.parse(url)
+            // Extract path segments
+            uri.pathSegments?.forEach { segment ->
+                if (segment.length > 3 && segment.length < 30 && !segment.contains(".")) {
+                    keywords.add(segment.lowercase())
+                }
+            }
+            // Extract query parameters
+            val query = uri.getQueryParameter("q") ?: uri.getQueryParameter("wd") ?: uri.getQueryParameter("query")
+            if (!query.isNullOrBlank()) {
+                query.split(Regex("[+\\s]")).filter { it.length > 1 }.forEach { keywords.add(it.lowercase()) }
+            }
+        } catch (e: Exception) { /* ignore */ }
+        return keywords.distinct().take(10)
     }
 
     fun getOrCreateCurrentTab(): WebView {
@@ -701,6 +767,11 @@ class BrowserViewModel @Inject constructor(
         if (searchManager.isUrl(text)) {
             val url = searchManager.buildUrl(text)
             if (url.isNotEmpty()) {
+                // Check for cloud drive link
+                val cloudLink = cloudDriveHelper.detectCloudLink(url)
+                if (cloudLink != null) {
+                    _detectedCloudLink.value = cloudLink
+                }
                 wv?.loadUrl(url)
                 _addressBarText.value = url
                 addHistoryEntry(text, url)
@@ -740,7 +811,6 @@ class BrowserViewModel @Inject constructor(
     fun goHome() {
         _showNewTabPage.value = true
         _addressBarText.value = ""
-        // Load about:blank on current tab instead of creating new one to avoid stale WebView
         tabManager.currentWebView?.loadUrl("about:blank")
     }
 
@@ -812,7 +882,12 @@ class BrowserViewModel @Inject constructor(
         _showTabSwitcher.value = !_showTabSwitcher.value
     }
 
+    private var lastSettingsToggleMs = 0L
+
     fun toggleSettings() {
+        val now = System.currentTimeMillis()
+        if (now - lastSettingsToggleMs < 350) return
+        lastSettingsToggleMs = now
         _showSettings.value = !_showSettings.value
     }
 
@@ -853,7 +928,6 @@ class BrowserViewModel @Inject constructor(
         tabManager.createNewTab()
         _showNewTabPage.value = true
         _addressBarText.value = ""
-        // Load about:blank to clear old content
         tabManager.currentWebView?.loadUrl("about:blank")
     }
 
@@ -861,9 +935,194 @@ class BrowserViewModel @Inject constructor(
         localeManager.setLanguage(language)
     }
 
+    // ===== New Feature Methods =====
+
+    // Save Data Mode
+    fun toggleSaveDataMode() {
+        saveDataManager.isSaveDataMode = !saveDataManager.isSaveDataMode
+        tabManager.currentWebView?.let { saveDataManager.applyToWebView(it) }
+    }
+
+    fun toggleBlockImages() {
+        saveDataManager.blockImages = !saveDataManager.blockImages
+        tabManager.currentWebView?.let { saveDataManager.applyToWebView(it) }
+    }
+
+    // Advanced Protection
+    fun toggleAdvancedProtection() {
+        val newState = !advancedProtectionManager.isAdvancedProtectionEnabled
+        if (newState) {
+            _showAdvancedProtectionWarning.value = true
+        } else {
+            advancedProtectionManager.isAdvancedProtectionEnabled = false
+            tabManager.currentWebView?.reload()
+        }
+    }
+
+    fun confirmAdvancedProtection() {
+        advancedProtectionManager.isAdvancedProtectionEnabled = true
+        _showAdvancedProtectionWarning.value = false
+        tabManager.currentWebView?.evaluateJavascript(advancedProtectionManager.jsRestrictionCode, null)
+        tabManager.currentWebView?.reload()
+    }
+
+    fun dismissAdvancedProtectionWarning() {
+        _showAdvancedProtectionWarning.value = false
+    }
+
+    // Popup blocker
+    fun allowPopup() {
+        val url = _pendingPopup.value ?: return
+        _pendingPopup.value = null
+        val wv = tabManager.currentWebView
+        wv?.loadUrl(url)
+    }
+
+    fun blockPopup() {
+        _pendingPopup.value = null
+    }
+
+    // Permission
+    fun allowPermission() {
+        val pending = _pendingPermission.value ?: return
+        pending.request.grant(pending.request.resources)
+        _pendingPermission.value = null
+    }
+
+    fun denyPermission() {
+        val pending = _pendingPermission.value ?: return
+        pending.request.deny()
+        _pendingPermission.value = null
+    }
+
+    // Edit mode
+    fun toggleEditMode() {
+        _isEditMode.value = !_isEditMode.value
+        val wv = tabManager.currentWebView
+        if (_isEditMode.value) {
+            wv?.evaluateJavascript(BrowserWebViewClient.EDIT_MODE_JS, null)
+        } else {
+            wv?.evaluateJavascript(BrowserWebViewClient.EDIT_MODE_OFF_JS, null)
+        }
+    }
+
+    // Split screen
+    fun toggleSplitScreen() {
+        _isSplitScreen.value = !_isSplitScreen.value
+        if (!_isSplitScreen.value) {
+            // Close second WebView
+            splitSecondWebView?.destroy()
+            splitSecondWebView = null
+        }
+    }
+
+    fun updateSplitRatio(ratio: Float) {
+        _splitRatio.value = ratio
+    }
+
+    fun loadSplitScreenUrl(url: String) {
+        if (splitSecondWebView == null) {
+            val wv = webViewManager.createWebView(
+                isDarkMode = isWebViewDarkMode,
+                saveDataManager = saveDataManager,
+                advancedProtectionManager = advancedProtectionManager
+            )
+            splitSecondWebView = wv
+        }
+        splitSecondWebView?.loadUrl(url)
+        splitSecondUrl = url
+    }
+
+    fun getSplitSecondWebView(): WebView? = splitSecondWebView
+
+    // Find in page
+    fun toggleFindInPage() {
+        if (_showFindInPage.value) {
+            findInPageManager.stopSearch()
+            _showFindInPage.value = false
+        } else {
+            findInPageManager.startSearch(tabManager.currentWebView)
+            _showFindInPage.value = true
+        }
+    }
+
+    // Proxy
+    fun addProxyConfig(config: ProxyConfigEntity) {
+        viewModelScope.launch {
+            proxyConfigRepository.insert(config)
+        }
+    }
+
+    fun deleteProxyConfig(id: Long) {
+        viewModelScope.launch {
+            proxyConfigRepository.deleteById(id)
+        }
+    }
+
+    fun enableProxy(id: Long) {
+        viewModelScope.launch {
+            proxyManager.enableProxy(id)
+        }
+    }
+
+    fun disableProxy() {
+        viewModelScope.launch {
+            proxyManager.disableProxy()
+        }
+    }
+
+    fun importProxySubscription(url: String, onResult: (Int) -> Unit) {
+        proxyManager.fetchSubscription(url) { proxies ->
+            viewModelScope.launch {
+                proxies.forEach { proxyConfigRepository.insert(it) }
+                onResult(proxies.size)
+            }
+        }
+    }
+
+    // Keyword cloud
+    fun loadKeywordCloud(source: String = "url") {
+        viewModelScope.launch {
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+            val keywords = keywordCloudRepository.getKeywordsByDateList(today)
+            _keywordCloud.value = keywords.filter { it.source == source }
+        }
+    }
+
+    // Cloud drive
+    fun openCloudDriveTool() {
+        val link = _detectedCloudLink.value ?: return
+        val tools = cloudDriveHelper.getAvailableTools(link.provider)
+        if (tools.isNotEmpty()) {
+            cloudDriveHelper.openTool(tabManager.currentWebView, tools.first(), link)
+        }
+        _detectedCloudLink.value = null
+    }
+
+    fun dismissCloudDrive() {
+        _detectedCloudLink.value = null
+    }
+
+    private fun extractDomain(url: String): String {
+        return try {
+            val uri = android.net.Uri.parse(url)
+            uri.host ?: url
+        } catch (e: Exception) { url }
+    }
+
+    // Ad blocker enhanced stats
+    val blockedAdsCount = adBlocker.totalBlocked
+    val trackerBlockedCount = adBlocker.sessionBlocked
+
+    // Reset ad blocker session
+    fun resetAdBlockSession() {
+        adBlocker.resetSessionCount()
+    }
+
     override fun onCleared() {
         super.onCleared()
         try { context.unregisterReceiver(downloadReceiver) } catch (_: Exception) {}
+        splitSecondWebView?.destroy()
         tabManager.closeAllTabs()
     }
 }

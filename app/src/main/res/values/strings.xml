@@ -87,6 +87,17 @@
     <string name="theme_sky">天空蓝</string>
     <string name="theme_amber">琥珀金</string>
 
+    <!-- Settings UI Style -->
+    <string name="settings_ui_style">设置界面风格</string>
+    <string name="settings_ui_style_card">卡片式</string>
+    <string name="settings_ui_style_compact">紧凑式</string>
+    <string name="settings_ui_style_rounded">圆角胶囊式</string>
+    <string name="settings_ui_style_minimal">极简式</string>
+    <string name="settings_ui_style_card_desc">圆角卡片，适合大屏浏览</string>
+    <string name="settings_ui_style_compact_desc">紧凑行排列，信息密度高</string>
+    <string name="settings_ui_style_rounded_desc">胶囊色块，活泼现代</string>
+    <string name="settings_ui_style_minimal_desc">无框无饰，极致简约</string>
+
     <!-- 历史记录 -->
     <string name="history_title">历史记录</string>
     <string name="no_history">暂无历史记录</string>
@@ -167,6 +178,13 @@
     <string name="not_now">暂不保存</string>
     <string name="saved_passwords">已保存的密码</string>
     <string name="clear_all_passwords">清除所有密码</string>
+    <string name="password_manager">密码管理器</string>
+    <string name="master_password">主密码</string>
+    <string name="master_password_not_set">未设置主密码</string>
+    <string name="no_saved_passwords">暂无已保存的密码</string>
+    <string name="generate">生成</string>
+    <string name="copy">复制</string>
+    <string name="show_all">显示全部（%d）</string>
 
     <!-- 工具 -->
     <string name="qr_share">二维码分享</string>
@@ -198,4 +216,146 @@
     <string name="no_workflows">暂无保存的工作流</string>
     <string name="workflow_name">工作流名称</string>
     <string name="replay">回放</string>
+
+    <!-- 省流模式 -->
+    <string name="save_data_section">省流模式</string>
+    <string name="save_data_mode">省流模式</string>
+    <string name="save_data_mode_desc">压缩图片、拦截大资源，节省流量</string>
+    <string name="block_images">拦截图片加载</string>
+    <string name="block_images_desc">不加载网页中的图片，极速省流</string>
+    <string name="max_image_size">最大图片大小 (KB)</string>
+    <string name="block_large_resources">拦截大资源</string>
+    <string name="block_large_resources_desc">自动拦截超过5MB的大文件</string>
+
+    <!-- 高级保护模式 -->
+    <string name="advanced_protection_section">高级保护模式</string>
+    <string name="advanced_protection">高级保护模式</string>
+    <string name="advanced_protection_desc">关闭高风险特性，限制JavaScript API</string>
+    <string name="advanced_protection_warning">开启后部分网页可能无法正常显示或功能受限</string>
+    <string name="disable_webgpu">禁用 WebGPU</string>
+    <string name="disable_webgl">禁用 WebGL</string>
+    <string name="disable_geolocation">禁用地理位置</string>
+    <string name="disable_notifications">禁用通知请求</string>
+    <string name="disable_filesystem">禁用文件系统API</string>
+    <string name="restrict_javascript">限制JavaScript</string>
+    <string name="advanced_features_enabled">已启用保护: %s</string>
+
+    <!-- 自定义用户代理 -->
+    <string name="user_agent_section">自定义用户代理 (UA)</string>
+    <string name="user_agent">用户代理</string>
+    <string name="choose_user_agent">选择用户代理</string>
+
+    <!-- 自定义CSS注入 -->
+    <string name="custom_css_section">自定义 CSS 注入</string>
+    <string name="custom_css">自定义 CSS</string>
+    <string name="add_css_rule">添加 CSS 规则</string>
+    <string name="edit_css_rule">编辑 CSS 规则</string>
+    <string name="css_content">CSS 内容</string>
+    <string name="css_domain_hint">留空为全局生效，或输入域名（如 example.com）</string>
+    <string name="no_css_rules">暂无 CSS 规则</string>
+    <string name="global_css">全局 CSS</string>
+    <string name="site_specific_css">站点 CSS</string>
+
+    <!-- 网页内查找 -->
+    <string name="find_in_page">网页内查找</string>
+    <string name="find_in_page_hint">搜索关键词</string>
+    <string name="find_matches" formatted="false">%d / %d 匹配</string>
+    <string name="no_matches">未找到匹配</string>
+    <string name="find_next">下一个</string>
+    <string name="find_previous">上一个</string>
+
+    <!-- 分屏浏览 -->
+    <string name="split_screen">分屏浏览</string>
+    <string name="split_screen_hint">同时打开两个网页</string>
+    <string name="split_screen_left">左屏</string>
+    <string name="split_screen_right">右屏</string>
+
+    <!-- 弹窗拦截 -->
+    <string name="popup_blocked">弹窗已拦截</string>
+    <string name="popup_detected">检测到弹窗请求</string>
+    <string name="popup_allow">允许</string>
+    <string name="popup_block">拦截</string>
+    <string name="allow_redirect">允许跳转</string>
+    <string name="block_redirect">拦截跳转</string>
+
+    <!-- 隐私行为提示 -->
+    <string name="privacy_permission_title">隐私权限请求</string>
+    <string name="camera_access">此网页请求使用摄像头</string>
+    <string name="file_access">此网页请求读取本地文件</string>
+    <string name="clipboard_read">此网页请求读取剪贴板</string>
+    <string name="clipboard_write">此网页请求写入剪贴板</string>
+    <string name="privacy_allow">允许</string>
+    <string name="privacy_deny">拒绝</string>
+    <string name="privacy_remember">记住选择</string>
+
+    <!-- 代理设置 -->
+    <string name="proxy_section">VPN / 代理</string>
+    <string name="proxy_settings">代理设置</string>
+    <string name="proxy_enabled">代理已启用</string>
+    <string name="proxy_disabled">代理已关闭</string>
+    <string name="proxy_type">代理类型</string>
+    <string name="proxy_server">服务器地址</string>
+    <string name="proxy_subscription">订阅链接</string>
+    <string name="proxy_import_subscription">导入 Clash 订阅</string>
+    <string name="proxy_add_config">添加代理配置</string>
+    <string name="proxy_edit_config">编辑代理配置</string>
+    <string name="proxy_no_configs">暂无代理配置</string>
+    <string name="proxy_import_hint">支持 Clash 订阅链接，自动解析节点</string>
+    <string name="proxy_delete_subscription_confirm">确定删除该订阅及 %d 个节点？</string>
+    <string name="proxy_importing">正在导入...</string>
+    <string name="proxy_import_success">成功导入 %d 个节点</string>
+    <string name="proxy_import_failed">导入失败，请检查链接是否正确</string>
+
+    <!-- 网页编辑模式 -->
+    <string name="edit_mode">网页编辑模式</string>
+    <string name="edit_mode_on">编辑模式已开启</string>
+    <string name="edit_mode_off">关闭编辑模式</string>
+    <string name="edit_mode_desc">开启后可直接修改网页文字内容</string>
+
+    <!-- 网盘高速下载 -->
+    <string name="cloud_drive_section">网盘高速下载</string>
+    <string name="cloud_drive_detected">检测到网盘链接</string>
+    <string name="cloud_drive_baidu">百度网盘</string>
+    <string name="cloud_drive_aliyun">阿里云盘</string>
+    <string name="cloud_drive_download">高速下载</string>
+    <string name="cloud_drive_open_app">打开第三方工具</string>
+    <string name="cloud_drive_install_app">未检测到下载工具，请先安装</string>
+
+    <!-- 今日关键词云 -->
+    <string name="keyword_cloud_section">今日关键词云</string>
+    <string name="keyword_cloud">今日词云</string>
+    <string name="keyword_cloud_desc">记录今日浏览的关键词</string>
+    <string name="keyword_cloud_url_source">网址词云</string>
+    <string name="keyword_cloud_tab_source">标签页词云</string>
+    <string name="keyword_cloud_empty">暂无关键词数据</string>
+    <string name="keyword_cloud_generate_url">生成网址词云</string>
+    <string name="keyword_cloud_generate_tab">生成标签页词云</string>
+
+    <!-- 密码管理器增强 -->
+    <string name="master_password_title">设置主密码</string>
+    <string name="master_password_hint">请输入主密码</string>
+    <string name="master_password_confirm">确认主密码</string>
+    <string name="master_password_verify">验证主密码</string>
+    <string name="master_password_error">密码错误</string>
+    <string name="master_password_set">主密码已设置</string>
+    <string name="autofill_password">自动填充密码</string>
+    <string name="generate_password">生成随机密码</string>
+    <string name="generate_password_length">密码长度</string>
+    <string name="fill_password">填充</string>
+
+    <!-- 广告拦截统计增强 -->
+    <string name="ad_blocking_stats">广告拦截统计</string>
+    <string name="blocked_ads">拦截广告数</string>
+    <string name="blocked_trackers_count">拦截跟踪器数</string>
+    <string name="data_saved">节省流量</string>
+    <string name="blocked_requests">拦截请求数</string>
+    <string name="privacy_protection_level">隐私保护等级</string>
+    <string name="protection_level_high">高</string>
+    <string name="protection_level_medium">中</string>
+    <string name="protection_level_low">低</string>
+
+    <!-- 更多 -->
+    <string name="edit_mode_toggle">编辑模式</string>
+    <string name="find_in_page_toggle">查找</string>
+    <string name="split_screen_toggle">分屏</string>
 </resources>

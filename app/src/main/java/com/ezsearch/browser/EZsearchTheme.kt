@@ -84,74 +84,6 @@ private val OceanDarkScheme = darkColorScheme(
     outline = Color(0xFF2D4A62)
 )
 
-private val ForestLightScheme = lightColorScheme(
-    primary = Color(0xFF2D6A4F),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD8F3DC),
-    onPrimaryContainer = Color(0xFF002010),
-    secondary = Color(0xFF40916C),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFB7E4C7),
-    surface = Color(0xFFF6FFF8),
-    onSurface = Color(0xFF0D1B0A),
-    surfaceVariant = Color(0xFFE4F5E8),
-    background = Color(0xFFFAFFFB),
-    onBackground = Color(0xFF0D1B0A),
-    error = Color(0xFFD32F2F),
-    outline = Color(0xFFA0C8A8)
-)
-
-private val ForestDarkScheme = darkColorScheme(
-    primary = Color(0xFF52B788),
-    onPrimary = Color(0xFF003820),
-    primaryContainer = Color(0xFF1B4332),
-    onPrimaryContainer = Color(0xFFD8F3DC),
-    secondary = Color(0xFF74C69D),
-    onSecondary = Color(0xFF003820),
-    secondaryContainer = Color(0xFF2D6A4F),
-    surface = Color(0xFF0D1B0A),
-    onSurface = Color(0xFFE4F5E8),
-    surfaceVariant = Color(0xFF1B3A1A),
-    background = Color(0xFF060D05),
-    onBackground = Color(0xFFE4F5E8),
-    error = Color(0xFFFF6B6B),
-    outline = Color(0xFF3A5A3A)
-)
-
-private val SunsetLightScheme = lightColorScheme(
-    primary = Color(0xFFE07C24),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFE0C8),
-    onPrimaryContainer = Color(0xFF331C00),
-    secondary = Color(0xFFF4A261),
-    onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFDCC8),
-    surface = Color(0xFFFFFBF7),
-    onSurface = Color(0xFF1A0D00),
-    surfaceVariant = Color(0xFFFFF0E8),
-    background = Color(0xFFFFFDFA),
-    onBackground = Color(0xFF1A0D00),
-    error = Color(0xFFE76F51),
-    outline = Color(0xFFD4B896)
-)
-
-private val SunsetDarkScheme = darkColorScheme(
-    primary = Color(0xFFFFB067),
-    onPrimary = Color(0xFF4A2800),
-    primaryContainer = Color(0xFFB85D10),
-    onPrimaryContainer = Color(0xFFFFE0C8),
-    secondary = Color(0xFFFFB88C),
-    onSecondary = Color(0xFF4A2800),
-    secondaryContainer = Color(0xFFCC7A3C),
-    surface = Color(0xFF1A0D00),
-    onSurface = Color(0xFFFFF0E8),
-    surfaceVariant = Color(0xFF2E1C0A),
-    background = Color(0xFF0F0700),
-    onBackground = Color(0xFFFFF0E8),
-    error = Color(0xFFFF8A65),
-    outline = Color(0xFF5A4030)
-)
-
 // Midnight Purple
 private val MidnightLightScheme = lightColorScheme(
     primary = Color(0xFF6750A4),
@@ -376,8 +308,6 @@ fun EZsearchTheme(
         ThemeMode.DARK -> DarkColorScheme
         ThemeMode.SYSTEM -> if (darkTheme) DarkColorScheme else LightColorScheme
         ThemeMode.OCEAN -> if (darkTheme) OceanDarkScheme else OceanLightScheme
-        ThemeMode.FOREST -> if (darkTheme) ForestDarkScheme else ForestLightScheme
-        ThemeMode.SUNSET -> if (darkTheme) SunsetDarkScheme else SunsetLightScheme
         ThemeMode.MIDNIGHT -> if (darkTheme) MidnightDarkScheme else MidnightLightScheme
         ThemeMode.ROSE -> if (darkTheme) RoseDarkScheme else RoseLightScheme
         ThemeMode.MINT -> if (darkTheme) MintDarkScheme else MintLightScheme

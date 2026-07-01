@@ -36,7 +36,16 @@ class WebViewManager @Inject constructor(
         isIncognito: Boolean = false,
         isDarkMode: Boolean = false,
         onDownloadRequested: ((String, String, String, String, Long) -> Unit)? = null,
-        onLoginDetected: ((String, String, String) -> Unit)? = null
+        onLoginDetected: ((String, String, String) -> Unit)? = null,
+        saveDataManager: SaveDataManager? = null,
+        advancedProtectionManager: AdvancedProtectionManager? = null,
+        onPopupBlocked: ((String) -> Unit)? = null,
+        onClipboardRead: ((String) -> Unit)? = null,
+        cloudDriveHelper: CloudDriveHelper? = null,
+        onPageLoadedCallback: ((WebView, String) -> Unit)? = null,
+        onPopupRequested: ((String) -> Unit)? = null,
+        onPermissionRequested: ((android.webkit.PermissionRequest) -> Unit)? = null,
+        onResourceIntercepted: ((String, String) -> Unit)? = null
     ): WebView {
         return WebView(context.applicationContext).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -69,9 +78,20 @@ class WebViewManager @Inject constructor(
             }
 
             webViewClient = BrowserWebViewClient(
-                onStateChanged, adBlocker, isDarkMode, onLoginDetected
+                onStateChanged, adBlocker, isDarkMode, onLoginDetected,
+                saveDataManager = saveDataManager,
+                advancedProtectionManager = advancedProtectionManager,
+                onPopupBlocked = onPopupBlocked,
+                onClipboardRead = onClipboardRead,
+                cloudDriveHelper = cloudDriveHelper,
+                onPageLoadedCallback = onPageLoadedCallback,
+                onResourceIntercepted = onResourceIntercepted
             )
-            webChromeClient = BrowserWebChromeClient(onStateChanged)
+            webChromeClient = BrowserWebChromeClient(
+                onStateChanged,
+                onPopupRequested = onPopupRequested,
+                onPermissionRequested = onPermissionRequested
+            )
 
             setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                 onDownloadRequested?.invoke(url, userAgent, contentDisposition ?: "", mimeType ?: "", contentLength)
@@ -96,15 +116,35 @@ class WebViewManager @Inject constructor(
         onStateChanged: (WebViewState) -> Unit = {},
         onDownloadRequested: ((String, String, String, String, Long) -> Unit)? = null,
         onLoginDetected: ((String, String, String) -> Unit)? = null,
-        isDarkMode: Boolean = false
+        isDarkMode: Boolean = false,
+        saveDataManager: SaveDataManager? = null,
+        advancedProtectionManager: AdvancedProtectionManager? = null,
+        onPopupBlocked: ((String) -> Unit)? = null,
+        onClipboardRead: ((String) -> Unit)? = null,
+        cloudDriveHelper: CloudDriveHelper? = null,
+        onPageLoadedCallback: ((WebView, String) -> Unit)? = null,
+        onPopupRequested: ((String) -> Unit)? = null,
+        onPermissionRequested: ((android.webkit.PermissionRequest) -> Unit)? = null,
+        onResourceIntercepted: ((String, String) -> Unit)? = null
     ): WebView? {
         val wv = preloadedWebView
         preloadedWebView = null
         wv?.let {
             it.webViewClient = BrowserWebViewClient(
-                onStateChanged, adBlocker, isDarkMode, onLoginDetected
+                onStateChanged, adBlocker, isDarkMode, onLoginDetected,
+                saveDataManager = saveDataManager,
+                advancedProtectionManager = advancedProtectionManager,
+                onPopupBlocked = onPopupBlocked,
+                onClipboardRead = onClipboardRead,
+                cloudDriveHelper = cloudDriveHelper,
+                onPageLoadedCallback = onPageLoadedCallback,
+                onResourceIntercepted = onResourceIntercepted
             )
-            it.webChromeClient = BrowserWebChromeClient(onStateChanged)
+            it.webChromeClient = BrowserWebChromeClient(
+                onStateChanged,
+                onPopupRequested = onPopupRequested,
+                onPermissionRequested = onPermissionRequested
+            )
             it.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
                 onDownloadRequested?.invoke(url, userAgent, contentDisposition ?: "", mimeType ?: "", contentLength)
             }

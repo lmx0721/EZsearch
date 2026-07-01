@@ -13,8 +13,10 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -34,11 +36,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.ezsearch.browser.R
+import com.ezsearch.browser.engine.UserAgentManager
 import com.ezsearch.browser.ui.search.SearchBar
 import com.ezsearch.browser.ui.settings.SettingsScreen
 import com.ezsearch.browser.ui.tabs.TabSwitcher
@@ -85,29 +89,28 @@ fun BrowserScreen(
     val savedPasswords by vm.savedPasswords.collectAsState()
     val blockedTrackers by vm.blockedTrackers.collectAsState()
     val sessionBlocked by vm.sessionBlocked.collectAsState()
-    val isDesktopMode by vm.isDesktopMode.collectAsState()
     val showSnifferDialog by vm.showSnifferDialog.collectAsState()
     val sniffedResources by vm.sniffedResources.collectAsState()
-    val isRecording by vm.isRecording.collectAsState()
-    val workflows by vm.workflows.collectAsState()
-    val showWorkflowDialog by vm.showWorkflowDialog.collectAsState()
     val textZoom by vm.textZoom.collectAsState()
+    val showFindInPage by vm.showFindInPage.collectAsState()
+    val findInPageQuery by vm.findInPageManager.searchQuery.collectAsState()
+    val findMatchCount by vm.findInPageManager.matchCount.collectAsState()
+    val findCurrentIndex by vm.findInPageManager.currentIndex.collectAsState()
+    val isEditMode by vm.isEditMode.collectAsState()
+    val isSplitScreen by vm.isSplitScreen.collectAsState()
+    val splitRatio by vm.splitRatio.collectAsState()
+    val pendingPopup by vm.pendingPopup.collectAsState()
+    val pendingPermission by vm.pendingPermission.collectAsState()
+    val pendingMasterPassword by vm.pendingMasterPassword.collectAsState()
+    val showAdvancedProtectionWarning by vm.showAdvancedProtectionWarning.collectAsState()
+    val detectedCloudLink by vm.detectedCloudLink.collectAsState()
     val surfaceColor = MaterialTheme.colorScheme.background
 
     // Local state
     var showThemeDialog by remember { mutableStateOf(false) }
     var showMoreMenu by remember { mutableStateOf(false) }
     var showQRDialog by remember { mutableStateOf(false) }
-    var showWorkflowNameDialog by remember { mutableStateOf(false) }
-    var workflowNameInput by remember { mutableStateOf("") }
-    var showWorkflowListDialog by remember { mutableStateOf(false) }
-
-    // Watch for workflow dialog from ViewModel
-    LaunchedEffect(showWorkflowDialog) {
-        if (showWorkflowDialog) {
-            showWorkflowNameDialog = true
-        }
-    }
+    var showUADialog by remember { mutableStateOf(false) }
 
     // Set WebView dark mode based on background luminance
     val bg = MaterialTheme.colorScheme.background
@@ -173,6 +176,165 @@ fun BrowserScreen(
             )
         }
 
+        pendingPopup?.let { url ->
+            AlertDialog(
+                onDismissRequest = { vm.blockPopup() },
+                title = { Text(stringResource(R.string.popup_detected), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Column {
+                        Text(stringResource(R.string.popup_blocked), style = MaterialTheme.typography.bodyMedium)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f), maxLines = 3)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { vm.allowPopup() }) {
+                        Text(stringResource(R.string.popup_allow))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.blockPopup() }) {
+                        Text(stringResource(R.string.popup_block))
+                    }
+                }
+            )
+        }
+
+        pendingPermission?.let { perm ->
+            AlertDialog(
+                onDismissRequest = { vm.denyPermission() },
+                title = { Text(stringResource(R.string.privacy_permission_title), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Text(
+                        when (perm.type) {
+                            "camera" -> stringResource(R.string.camera_access)
+                            "file" -> stringResource(R.string.file_access)
+                            "clipboard" -> stringResource(R.string.clipboard_read)
+                            else -> perm.type
+                        },
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { vm.allowPermission() }) {
+                        Text(stringResource(R.string.privacy_allow))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.denyPermission() }) {
+                        Text(stringResource(R.string.privacy_deny))
+                    }
+                }
+            )
+        }
+
+        if (pendingMasterPassword) {
+            var masterPwdInput by remember { mutableStateOf("") }
+            AlertDialog(
+                onDismissRequest = { /* cannot dismiss */ },
+                title = { Text(stringResource(R.string.master_password_verify), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Column {
+                        Text(stringResource(R.string.autofill_password), style = MaterialTheme.typography.bodySmall)
+                        Spacer(modifier = Modifier.height(8.dp))
+                        OutlinedTextField(
+                            value = masterPwdInput,
+                            onValueChange = { masterPwdInput = it },
+                            label = { Text(stringResource(R.string.master_password_hint)) },
+                            singleLine = true,
+                            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        if (vm.verifyMasterPasswordAndFill(masterPwdInput)) {
+                            masterPwdInput = ""
+                        }
+                    }) {
+                        Text(stringResource(R.string.fill_password))
+                    }
+                }
+            )
+        }
+
+        if (showAdvancedProtectionWarning) {
+            AlertDialog(
+                onDismissRequest = { vm.dismissAdvancedProtectionWarning() },
+                title = { Text(stringResource(R.string.advanced_protection_section), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Text(stringResource(R.string.advanced_protection_warning), style = MaterialTheme.typography.bodyMedium)
+                },
+                confirmButton = {
+                    TextButton(onClick = { vm.confirmAdvancedProtection() }) {
+                        Text(stringResource(R.string.confirm))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.dismissAdvancedProtectionWarning() }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+
+        if (showUADialog) {
+            AlertDialog(
+                onDismissRequest = { showUADialog = false },
+                title = { Text(stringResource(R.string.choose_user_agent), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Column {
+                        UserAgentManager.PRESET_AGENTS.forEach { option ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().clickable {
+                                    vm.changeUserAgent(option.id)
+                                    showUADialog = false
+                                }.padding(vertical = 10.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(option.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                                if (option.id == vm.userAgentManager.currentUaId) {
+                                    Icon(Icons.Default.Check, null, tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showUADialog = false }) { Text(stringResource(R.string.close)) } }
+            )
+        }
+
+        detectedCloudLink?.let { link ->
+            AlertDialog(
+                onDismissRequest = { vm.dismissCloudDrive() },
+                title = { Text(stringResource(R.string.cloud_drive_detected), fontWeight = FontWeight.SemiBold) },
+                shape = RoundedCornerShape(20.dp),
+                text = {
+                    Text(
+                        if (link.provider == "baidu") stringResource(R.string.cloud_drive_baidu)
+                        else stringResource(R.string.cloud_drive_aliyun),
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { vm.openCloudDriveTool() }) {
+                        Text(stringResource(R.string.cloud_drive_download))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { vm.dismissCloudDrive() }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                }
+            )
+        }
+
         AnimatedVisibility(
             visible = showTabSwitcher,
             enter = fadeIn(),
@@ -231,7 +393,11 @@ fun BrowserScreen(
                     textZoom = textZoom,
                     onTextZoomChanged = { vm.setTextZoom(it) },
                     currentAppIcon = vm.themeManager.selectedIcon,
-                    onAppIconChanged = { vm.themeManager.updateAppIconManually(it) }
+                    onAppIconChanged = { vm.themeManager.updateAppIconManually(it) },
+                    currentSettingsUiStyle = vm.themeManager.settingsUiStyle,
+                    onSettingsUiStyleChanged = { vm.themeManager.updateSettingsUiStyle(it) },
+                    viewModel = vm,
+                    onUserAgentClick = { showUADialog = true }
                 )
             }
         }
@@ -371,75 +537,6 @@ fun BrowserScreen(
             )
         }
 
-        // Workflow name dialog
-        if (showWorkflowNameDialog) {
-            AlertDialog(
-                onDismissRequest = { showWorkflowNameDialog = false; vm.dismissWorkflowDialog() },
-                title = { Text(stringResource(R.string.save_workflow), fontWeight = FontWeight.SemiBold) },
-                shape = RoundedCornerShape(20.dp),
-                text = {
-                    OutlinedTextField(
-                        value = workflowNameInput,
-                        onValueChange = { workflowNameInput = it },
-                        label = { Text(stringResource(R.string.workflow_name)) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        vm.saveWorkflow(workflowNameInput)
-                        workflowNameInput = ""
-                        showWorkflowNameDialog = false
-                    }) { Text(stringResource(R.string.save)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showWorkflowNameDialog = false; vm.dismissWorkflowDialog() }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                }
-            )
-        }
-
-        // Workflow list dialog
-        if (showWorkflowListDialog) {
-            AlertDialog(
-                onDismissRequest = { showWorkflowListDialog = false },
-                title = { Text(stringResource(R.string.saved_workflows), fontWeight = FontWeight.SemiBold) },
-                shape = RoundedCornerShape(20.dp),
-                text = {
-                    if (workflows.isEmpty()) {
-                        Text(stringResource(R.string.no_workflows))
-                    } else {
-                        LazyColumn(modifier = Modifier.height(400.dp)) {
-                            itemsIndexed(workflows) { index, wf ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(wf.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                                        Text(
-                                            "${wf.steps.size} steps · ${SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(wf.createdAt))}",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                        )
-                                    }
-                                    IconButton(onClick = { vm.replayWorkflow(index); showWorkflowListDialog = false }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.PlayArrow, stringResource(R.string.replay), tint = Color(0xFF34A853), modifier = Modifier.size(20.dp))
-                                    }
-                                    IconButton(onClick = { vm.deleteWorkflow(index) }, modifier = Modifier.size(32.dp)) {
-                                        Icon(Icons.Default.Delete, stringResource(R.string.delete), tint = Color(0xFFEA4335), modifier = Modifier.size(18.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { showWorkflowListDialog = false }) { Text(stringResource(R.string.close)) } }
-            )
-        }
-
         // Download confirmation dialog
         pendingDownload?.let { download ->
             AlertDialog(
@@ -524,35 +621,50 @@ fun BrowserScreen(
                                 trackColor = Color.Transparent
                             )
                         }
+
+                        if (showFindInPage) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    IconButton(onClick = { vm.toggleFindInPage() }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.Close, stringResource(R.string.close), modifier = Modifier.size(18.dp))
+                                    }
+                                    OutlinedTextField(
+                                        value = findInPageQuery,
+                                        onValueChange = { vm.findInPageManager.search(it) },
+                                        placeholder = { Text(stringResource(R.string.find_in_page_hint), style = MaterialTheme.typography.bodySmall) },
+                                        singleLine = true,
+                                        textStyle = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.weight(1f).height(48.dp),
+                                        colors = OutlinedTextFieldDefaults.colors(
+                                            unfocusedBorderColor = Color.Transparent,
+                                            focusedBorderColor = Color.Transparent
+                                        )
+                                    )
+                                    Text(
+                                        if (findMatchCount > 0) "${findCurrentIndex + 1}/$findMatchCount" else "0/0",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f),
+                                        modifier = Modifier.padding(horizontal = 8.dp)
+                                    )
+                                    IconButton(onClick = { vm.findInPageManager.previousMatch() }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.KeyboardArrowUp, stringResource(R.string.find_previous), modifier = Modifier.size(18.dp))
+                                    }
+                                    IconButton(onClick = { vm.findInPageManager.nextMatch() }, modifier = Modifier.size(32.dp)) {
+                                        Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.find_next), modifier = Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                        }
                     }
                 },
                 bottomBar = {
                     Column {
-                        // Recording indicator
-                        if (isRecording) {
-                            Surface(
-                                color = Color(0xFFEA4335),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.FiberManualRecord,
-                                        null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(10.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        stringResource(R.string.recording_workflow),
-                                        color = Color.White,
-                                        style = MaterialTheme.typography.labelSmall
-                                    )
-                                }
-                            }
-                        }
                         BottomAppBar(
                             containerColor = if (isIncognitoMode)
                                 Color(0xFF303030)
@@ -597,9 +709,6 @@ fun BrowserScreen(
                                 IconButton(onClick = { vm.toggleTabSwitcher() }, modifier = Modifier.size(36.dp)) {
                                     Icon(Icons.Filled.Tab, stringResource(R.string.tabs), tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
                                 }
-                                if (isDesktopMode) {
-                                    Text("PC", style = MaterialTheme.typography.labelSmall, color = Color(0xFF1A73E8), fontWeight = FontWeight.Bold)
-                                }
                                 // Settings icon only on homepage; More menu only on webpages
                                 if (showNewTabPage) {
                                     IconButton(onClick = { vm.toggleSettings() }, modifier = Modifier.size(36.dp)) {
@@ -611,13 +720,14 @@ fun BrowserScreen(
                                             Icon(Icons.Filled.MoreVert, stringResource(R.string.more_options), modifier = Modifier.size(18.dp))
                                         }
                                         DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
-                                            DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, leadingIcon = { Icon(Icons.Default.Settings, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleSettings() })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.settings)) }, leadingIcon = { Icon(Icons.Default.Settings, null, modifier = Modifier.size(18.dp)) }, onClick = { vm.toggleSettings() })
                                             DropdownMenuItem(text = { Text(stringResource(R.string.qr_share)) }, leadingIcon = { Icon(Icons.Default.QrCode, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; showQRDialog = true })
-                                            DropdownMenuItem(text = { Text(if (isDesktopMode) stringResource(R.string.mobile_mode) else stringResource(R.string.desktop_mode)) }, leadingIcon = { Icon(Icons.Default.Computer, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleDesktopMode() })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.find_in_page_toggle)) }, leadingIcon = { Icon(Icons.Default.Search, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleFindInPage() })
+                                            DropdownMenuItem(text = { Text(if (isEditMode) stringResource(R.string.edit_mode_off) else stringResource(R.string.edit_mode_toggle)) }, leadingIcon = { Icon(Icons.Default.Edit, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleEditMode() })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.split_screen_toggle)) }, leadingIcon = { Icon(Icons.Default.HorizontalSplit, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleSplitScreen() })
+                                            DropdownMenuItem(text = { Text(stringResource(R.string.choose_user_agent)) }, leadingIcon = { Icon(Icons.Default.Smartphone, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; showUADialog = true })
                                             DropdownMenuItem(text = { Text(stringResource(R.string.screenshot)) }, leadingIcon = { Icon(Icons.Default.CameraAlt, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; captureAndSaveScreenshot(vm) })
                                             DropdownMenuItem(text = { Text(stringResource(R.string.resource_sniffer)) }, leadingIcon = { Icon(Icons.Default.FindInPage, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.triggerResourceSniffing() })
-                                            DropdownMenuItem(text = { Text(if (isRecording) stringResource(R.string.stop_recording) else stringResource(R.string.start_recording)) }, leadingIcon = { Icon(Icons.Default.FiberManualRecord, null, tint = if (isRecording) Color.Red else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; vm.toggleRecording() })
-                                            DropdownMenuItem(text = { Text(stringResource(R.string.saved_workflows)) }, leadingIcon = { Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp)) }, onClick = { showMoreMenu = false; showWorkflowListDialog = true })
                                         }
                                     }
                                 }
@@ -628,19 +738,16 @@ fun BrowserScreen(
                 containerColor = surfaceColor,
                 modifier = Modifier.imePadding()
             ) { paddingValues ->
-                Box(modifier = Modifier.padding(paddingValues)) {
-                    var webView by remember { mutableStateOf<WebView?>(null) }
-
+                Box(modifier = Modifier.padding(paddingValues).fillMaxSize()) {
+                    // ===== MAIN WEBVIEW - Always present, never moved/removed =====
                     AndroidView(
                         factory = { ctx ->
-                            val wv = vm.getOrCreateCurrentTab().apply {
+                            vm.getOrCreateCurrentTab().apply {
                                 layoutParams = ViewGroup.LayoutParams(
                                     ViewGroup.LayoutParams.MATCH_PARENT,
                                     ViewGroup.LayoutParams.MATCH_PARENT
                                 )
                             }
-                            webView = wv
-                            wv
                         },
                         modifier = Modifier
                             .fillMaxSize()
@@ -650,6 +757,7 @@ fun BrowserScreen(
                         update = { }
                     )
 
+                    // ===== New Tab Page overlay =====
                     if (showNewTabPage) {
                         NewTabPage(
                             engines = vm.engines,
@@ -660,6 +768,71 @@ fun BrowserScreen(
                             onSearchBarFocus = { vm.focusAddressBar() },
                             modifier = Modifier.fillMaxSize()
                         )
+                    }
+
+                    // ===== Split Screen bottom panel =====
+                    if (isSplitScreen && !showNewTabPage) {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Top spacer keeps main WebView visible in top portion
+                            Spacer(modifier = Modifier.weight(splitRatio))
+                            // Draggable divider
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(4.dp)
+                                    .background(Color.Gray)
+                                    .pointerInput(Unit) {
+                                        detectVerticalDragGestures { change, dragAmount ->
+                                            change.consume()
+                                            val newRatio = (splitRatio * 1000f + dragAmount) / 1000f
+                                            vm.updateSplitRatio(newRatio.coerceIn(0.2f, 0.8f))
+                                        }
+                                    }
+                            )
+                            // Bottom panel - covers main WebView bottom portion
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f - splitRatio)
+                                    .fillMaxWidth()
+                                    .background(MaterialTheme.colorScheme.background)
+                            ) {
+                                val secondWv = remember { vm.getSplitSecondWebView() }
+                                if (secondWv != null) {
+                                    AndroidView(
+                                        factory = { secondWv },
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                } else {
+                                    var splitUrl by remember { mutableStateOf("") }
+                                    // URL input for second page
+                                    Column(
+                                        modifier = Modifier.fillMaxSize().padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.split_screen_hint),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+                                        )
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        OutlinedTextField(
+                                            value = splitUrl,
+                                            onValueChange = { splitUrl = it },
+                                            placeholder = { Text(stringResource(R.string.search_hint)) },
+                                            singleLine = true,
+                                            modifier = Modifier.fillMaxWidth(),
+                                            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                                                imeAction = androidx.compose.ui.text.input.ImeAction.Go
+                                            ),
+                                            keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                                                onGo = { vm.loadSplitScreenUrl(splitUrl) }
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }

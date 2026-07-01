@@ -28,8 +28,6 @@ fun ThemeSelectorDialog(
                         ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
                         ThemeMode.MATERIAL_YOU -> stringResource(R.string.theme_material_you)
                         ThemeMode.OCEAN -> stringResource(R.string.theme_ocean)
-                        ThemeMode.FOREST -> stringResource(R.string.theme_forest)
-                        ThemeMode.SUNSET -> stringResource(R.string.theme_sunset)
                         ThemeMode.MIDNIGHT -> stringResource(R.string.theme_midnight)
                         ThemeMode.ROSE -> stringResource(R.string.theme_rose)
                         ThemeMode.MINT -> stringResource(R.string.theme_mint)

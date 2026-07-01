@@ -17,14 +17,19 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System Follow"),
     MATERIAL_YOU("Material You"),
     OCEAN("Ocean"),
-    FOREST("Forest"),
-    SUNSET("Sunset"),
     MIDNIGHT("Midnight"),
     ROSE("Rose"),
     MINT("Mint"),
     LAVENDER("Lavender"),
     SKY("Sky"),
     AMBER("Amber")
+}
+
+enum class SettingsUiStyle(val label: String) {
+    CARD("Card"),
+    COMPACT("Compact"),
+    ROUNDED("Rounded"),
+    MINIMAL("Minimal")
 }
 
 enum class AppIcon(val label: String, val aliasName: String, val drawableName: String) {
@@ -48,6 +53,7 @@ class ThemeManager @Inject constructor(
         private const val KEY_THEME_MODE = "theme_mode"
         private const val KEY_PRIMARY_COLOR = "primary_color"
         private const val KEY_APP_ICON = "app_icon"
+        private const val KEY_SETTINGS_UI_STYLE = "settings_ui_style"
     }
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -56,6 +62,15 @@ class ThemeManager @Inject constructor(
         ThemeMode.valueOf(
             prefs.getString(KEY_THEME_MODE, ThemeMode.SYSTEM.name) ?: ThemeMode.SYSTEM.name
         )
+    )
+        private set
+
+    var settingsUiStyle by mutableStateOf(
+        try {
+            SettingsUiStyle.valueOf(
+                prefs.getString(KEY_SETTINGS_UI_STYLE, SettingsUiStyle.CARD.name) ?: SettingsUiStyle.CARD.name
+            )
+        } catch (_: Exception) { SettingsUiStyle.CARD }
     )
         private set
 
@@ -79,6 +94,11 @@ class ThemeManager @Inject constructor(
     fun updateThemeMode(mode: ThemeMode) {
         themeMode = mode
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+    }
+
+    fun updateSettingsUiStyle(style: SettingsUiStyle) {
+        settingsUiStyle = style
+        prefs.edit().putString(KEY_SETTINGS_UI_STYLE, style.name).apply()
     }
 
     fun updateAppIconManually(icon: AppIcon) {

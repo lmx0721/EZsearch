@@ -6,7 +6,9 @@ import com.ezsearch.browser.data.local.AppDatabase
 import com.ezsearch.browser.data.local.dao.BookmarkDao
 import com.ezsearch.browser.data.local.dao.DownloadDao
 import com.ezsearch.browser.data.local.dao.HistoryDao
+import com.ezsearch.browser.data.local.dao.KeywordCloudDao
 import com.ezsearch.browser.data.local.dao.PasswordDao
+import com.ezsearch.browser.data.local.dao.ProxyConfigDao
 import com.ezsearch.browser.data.local.dao.SearchEngineDao
 import com.ezsearch.browser.data.repository.SearchRepository
 import com.ezsearch.browser.engine.WebViewManager
@@ -173,5 +175,17 @@ object AppModule {
     @Singleton
     fun providePasswordDao(db: AppDatabase): PasswordDao {
         return db.passwordDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideProxyConfigDao(db: AppDatabase): ProxyConfigDao {
+        return db.proxyConfigDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideKeywordCloudDao(db: AppDatabase): KeywordCloudDao {
+        return db.keywordCloudDao()
     }
 }
